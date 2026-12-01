@@ -271,7 +271,7 @@ export default function CourseRegisterSection({
               {paymentSuccessData.receiptEmailSent === true
                 ? `A payment receipt was emailed to ${user?.email || formData.email}.`
                 : paymentSuccessData.receiptEmailSent === false
-                  ? `We couldn't email the receipt to ${user?.email || formData.email}. You can download it above.`
+                  ? `We couldn't email the receipt to ${user?.email || formData.email}. You can download it above or request another email from your dashboard.`
                   : "Your payment is verified. Download your receipt above or find it in your student dashboard."}
             </p>
           </div>

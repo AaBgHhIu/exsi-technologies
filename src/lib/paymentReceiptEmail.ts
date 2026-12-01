@@ -1,5 +1,7 @@
 import { createPaymentReceiptPdf, PaymentReceiptData } from "@/lib/paymentReceipt";
 import { sendEmail } from "@/lib/email";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 function escapeHtml(value: string): string {
   return value
@@ -11,7 +13,9 @@ function escapeHtml(value: string): string {
 }
 
 export async function sendPaymentReceiptEmail(data: PaymentReceiptData) {
-  const { filename, content } = createPaymentReceiptPdf(data);
+  const logo = await readFile(path.join(process.cwd(), "public", "images", "logo.png"));
+  const logoDataUrl = `data:image/png;base64,${logo.toString("base64")}`;
+  const { filename, content } = createPaymentReceiptPdf(data, logoDataUrl);
   const safeCourseTitle = escapeHtml(data.courseTitle);
   const safeStudentName = escapeHtml(data.studentName);
   const safeAmount = `INR ${(data.amountInPaise / 100).toFixed(2)}`;

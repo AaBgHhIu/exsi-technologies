@@ -11,14 +11,14 @@ export interface PaymentReceiptData {
   paidAt?: string;
 }
 
-export function createPaymentReceiptPdf(data: PaymentReceiptData): {
+export function createPaymentReceiptPdf(data: PaymentReceiptData, logoDataUrl: string): {
   filename: string;
   content: ArrayBuffer;
 } {
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   const left = 20;
   const right = 190;
-  let y = 24;
+  let y = 32;
 
   pdf.setProperties({
     title: `EXSi payment receipt - ${data.orderId}`,
@@ -26,19 +26,15 @@ export function createPaymentReceiptPdf(data: PaymentReceiptData): {
     author: "EXSi Technologies",
   });
 
+  pdf.addImage(logoDataUrl, "PNG", left, 13, 54, 14);
   pdf.setTextColor(11, 31, 69);
   pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(21);
-  pdf.text("EXSi Technologies", left, y);
-  y += 9;
-
   pdf.setFontSize(14);
-  pdf.text("Payment Receipt", left, y);
+  pdf.text("Payment Receipt", right, 21, { align: "right" });
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(10);
   pdf.setTextColor(91, 110, 134);
-  pdf.text("Verified online payment", right, y, { align: "right" });
-  y += 7;
+  pdf.text("Verified online payment", right, 27, { align: "right" });
 
   pdf.setDrawColor(14, 111, 208);
   pdf.setLineWidth(0.6);

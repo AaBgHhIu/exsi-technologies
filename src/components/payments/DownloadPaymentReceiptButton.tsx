@@ -22,6 +22,23 @@ export default function DownloadPaymentReceiptButton({
     setError("");
 
     try {
+      const logoResponse = await fetch("/images/logo.png");
+      if (!logoResponse.ok) {
+        throw new Error("Could not load the EXSi logo.");
+      }
+      const logoBlob = await logoResponse.blob();
+      const logoDataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string") {
+            resolve(reader.result);
+          } else {
+            reject(new Error("Could not prepare the EXSi logo."));
+          }
+        };
+        reader.onerror = () => reject(new Error("Could not prepare the EXSi logo."));
+        reader.readAsDataURL(logoBlob);
+      });
       const { createPaymentReceiptPdf } = await import("@/lib/paymentReceipt");
       const { filename, content } = createPaymentReceiptPdf({
         courseTitle,
@@ -32,7 +49,7 @@ export default function DownloadPaymentReceiptButton({
         paymentId,
         orderId,
         paidAt,
-      });
+      }, logoDataUrl);
       const url = URL.createObjectURL(new Blob([content], { type: "application/pdf" }));
       const link = document.createElement("a");
       link.href = url;
