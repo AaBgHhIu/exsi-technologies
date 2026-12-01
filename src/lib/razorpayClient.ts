@@ -42,6 +42,24 @@ export interface RazorpayPaymentResult {
   missingConfig?: boolean;
 }
 
+function getPaymentFailureMessage(response: unknown): string {
+  if (typeof response !== "object" || response === null || !("error" in response)) {
+    return "Razorpay could not complete the payment.";
+  }
+
+  const error = response.error;
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "description" in error &&
+    typeof error.description === "string"
+  ) {
+    return error.description;
+  }
+
+  return "Razorpay could not complete the payment.";
+}
+
 /**
  * Initiates the complete Razorpay payment flow:
  * 1. Creates order via Next.js backend API
@@ -150,6 +168,12 @@ export async function initiateRazorpayPayment(
     };
 
     const rzp = new window.Razorpay!(options);
+    rzp.on("payment.failed", (response) => {
+      resolve({
+        success: false,
+        error: getPaymentFailureMessage(response),
+      });
+    });
     rzp.open();
   });
 }

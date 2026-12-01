@@ -80,7 +80,7 @@ export async function POST(req: Request) {
     }
 
     const amountInPaise = course.fee * 100;
-    if (!Number.isSafeInteger(amountInPaise) || amountInPaise <= 0) {
+    if (!Number.isSafeInteger(amountInPaise) || amountInPaise < 100) {
       return NextResponse.json({ error: "Course fee is not valid for payment." }, { status: 400 });
     }
 
@@ -157,7 +157,7 @@ export async function POST(req: Request) {
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to create Razorpay order";
-    console.error("Razorpay order creation error:", error);
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("Razorpay order creation error:", message);
+    return NextResponse.json({ error: "Failed to create a payment order. Please try again." }, { status: 500 });
   }
 }

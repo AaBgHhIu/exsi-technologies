@@ -27,10 +27,15 @@ export async function POST(req: Request) {
     const orderId = typeof body.razorpay_order_id === "string" ? body.razorpay_order_id : "";
     const paymentId = typeof body.razorpay_payment_id === "string" ? body.razorpay_payment_id : "";
     const signature = typeof body.razorpay_signature === "string" ? body.razorpay_signature : "";
-    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim();
+    const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
 
-    if (!enrollmentId || !orderId || !paymentId || !signature) {
+    if (
+      !enrollmentId ||
+      !orderId ||
+      !paymentId ||
+      !/^[a-f0-9]{64}$/i.test(signature)
+    ) {
       return NextResponse.json(
         { success: false, error: "Incomplete payment data received." },
         { status: 400 }
@@ -160,7 +165,10 @@ export async function POST(req: Request) {
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal verification error";
-    console.error("Razorpay verification error:", err);
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    console.error("Razorpay verification error:", message);
+    return NextResponse.json(
+      { success: false, error: "Could not verify the payment right now. Please contact support." },
+      { status: 500 }
+    );
   }
 }
