@@ -36,9 +36,9 @@ INSERT INTO public.courses (
 )
 VALUES (
   'verilog-hdl-rtl-design',
-  'Verilog HDL, RTL Design & Digital Projects',
-  'Build end-to-end digital design skills with synthesizable Verilog, RTL verification, and practical hardware projects.',
-  'This comprehensive programme takes students from digital logic fundamentals through synthesizable RTL design, verification, and applied hardware projects. Build combinational and sequential modules, Mealy and Moore state machines, and self-checking testbenches, then apply those skills to UART controllers, clock-domain-crossing FIFOs, and a pipelined 32-bit ALU. The programme also covers simulation, synthesis checks, FPGA constraints, debugging, and project documentation.',
+  'Practical Verilog HDL & RTL Design',
+  'Turn digital electronics knowledge into practical hardware design skills through Verilog, RTL development, simulation, verification, and team projects.',
+  'This course takes you beyond Verilog syntax. It introduces the semiconductor industry and the stages of digital chip development, builds your understanding of digital logic and RTL design, and guides you through developing and verifying a functional digital hardware module. Through interactive sessions, hands-on coding challenges, simulation exercises, and team-based project development, you will gain practical exposure to how digital hardware engineers approach real design problems.',
   1000,
   '4 weeks',
   'Live online',
