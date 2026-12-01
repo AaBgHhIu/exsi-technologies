@@ -7,7 +7,7 @@ export function WhatWeDo() {
     {
       icon: GraduationCap,
       image: "/images/grid-eda.jpg",
-      imageAlt: "Illustrative digital design workstation",
+      imageAlt: "Digital design workstation",
       focus: "Initial operational focus",
       title: "Engineering Education",
       desc: "We aim to bridge the gap between academic knowledge and practical engineering through structured learning, hands-on projects and industry-oriented technical training, with an initial focus on RTL design, Verilog and VLSI.",
@@ -17,7 +17,7 @@ export function WhatWeDo() {
     {
       icon: Cpu,
       image: "/images/hero-electronics.jpg",
-      imageAlt: "Illustrative digital electronics and test equipment",
+      imageAlt: "Digital electronics and test equipment",
       focus: "Capabilities in development",
       title: "Engineering Services",
       desc: "We are working towards developing engineering capabilities in RTL design, digital verification, FPGA and embedded systems to deliver reliable solutions that address real-world industry requirements.",
@@ -27,7 +27,7 @@ export function WhatWeDo() {
     {
       icon: Microscope,
       image: "/images/hero-chip-v3.jpg",
-      imageAlt: "Illustrative semiconductor chip design",
+      imageAlt: "Semiconductor chip design",
       focus: "Future development direction",
       title: "Research & Innovation",
       desc: "We aspire to explore emerging technologies, develop innovative engineering concepts and contribute to the advancement of semiconductor and electronic systems.",
@@ -62,9 +62,6 @@ export function WhatWeDo() {
                     sizes="(max-width: 767px) 100vw, (max-width: 1279px) 50vw, 33vw"
                     className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
-                  <span className="absolute bottom-3 left-3 bg-[#041226]/75 px-2.5 py-1 text-[10px] font-medium text-white">
-                    Illustrative image
-                  </span>
                 </div>
                 <div className="border-t border-[#d7e3ef] pt-5 mt-5">
                   <div className="flex items-center justify-between gap-3 mb-4">

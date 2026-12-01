@@ -25,14 +25,11 @@ export function CourseCardsSection() {
               <div className="group relative aspect-[16/9] w-full overflow-hidden bg-[#e8f4fd] lg:aspect-auto lg:min-h-[360px]">
                 <Image
                   src={course.image}
-                  alt="Illustrative digital design visual"
+                  alt={course.title}
                   fill
                   sizes="(max-width: 720px) 100vw, 672px"
                   className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
-                <span className="absolute bottom-3 left-3 bg-[#041226]/75 px-2.5 py-1 text-[10px] font-medium text-white">
-                  Illustrative image
-                </span>
               </div>
 
               <div className="flex flex-col p-6 sm:p-8">

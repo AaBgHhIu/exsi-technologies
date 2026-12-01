@@ -3,7 +3,6 @@ import crypto from "crypto";
 import Razorpay from "razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { sendPaymentReceiptEmail } from "@/lib/paymentReceiptEmail";
 
 export async function POST(req: Request) {
   try {
@@ -68,7 +67,7 @@ export async function POST(req: Request) {
 
     const { data: enrollment, error: enrollmentError } = await supabase
       .from("enrollments")
-      .select("id,status,student_name,phone,email,fee_amount,payment_id,order_id,approved_at,courses!inner(slug,title,fee)")
+      .select("id,status,fee_amount,payment_id,order_id,approved_at,courses!inner(slug,fee)")
       .eq("id", enrollmentId)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -161,29 +160,6 @@ export async function POST(req: Request) {
       );
     }
 
-    let receiptEmailSent = false;
-    try {
-      const emailResult = await sendPaymentReceiptEmail({
-        courseTitle: course?.title || "Course",
-        studentName: enrollment.student_name,
-        studentEmail: user.email || enrollment.email,
-        studentPhone: enrollment.phone || undefined,
-        amountInPaise: payment.amount,
-        paymentId,
-        orderId,
-        paidAt,
-      });
-      receiptEmailSent = emailResult.success;
-      if (!emailResult.success) {
-        console.error("Could not email verified payment receipt:", emailResult.reason);
-      }
-    } catch (emailError) {
-      console.error(
-        "Could not email verified payment receipt:",
-        emailError instanceof Error ? emailError.message : "Unexpected email error"
-      );
-    }
-
     return NextResponse.json({
       success: true,
       message: "Payment verified and registration approved.",
@@ -191,7 +167,6 @@ export async function POST(req: Request) {
       orderId,
       paidAt,
       amountInPaise: payment.amount,
-      receiptEmailSent,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal verification error";

@@ -40,7 +40,6 @@ export interface RazorpayPaymentResult {
   orderId?: string;
   amountInPaise?: number;
   paidAt?: string;
-  receiptEmailSent?: boolean;
   error?: string;
   missingConfig?: boolean;
 }
@@ -156,10 +155,6 @@ export async function initiateRazorpayPayment(
                   ? verifyData.amountInPaise
                   : undefined,
               paidAt: typeof verifyData.paidAt === "string" ? verifyData.paidAt : undefined,
-              receiptEmailSent:
-                typeof verifyData.receiptEmailSent === "boolean"
-                  ? verifyData.receiptEmailSent
-                  : undefined,
             });
           } else {
             resolve({

@@ -27,7 +27,6 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { courses } from "@/config/courses";
 import { GoogleButton, GoogleIcon } from "@/components/auth/GoogleButton";
-import EmailPaymentReceiptButton from "@/components/payments/EmailPaymentReceiptButton";
 import DownloadPaymentReceiptButton from "@/components/payments/DownloadPaymentReceiptButton";
 import { initiateRazorpayPayment } from "@/lib/razorpayClient";
 
@@ -136,14 +135,8 @@ export default function StudentDashboardPage() {
 
       await refreshEnrollments();
 
-      const receiptMessage =
-        result.receiptEmailSent === true
-          ? ` Receipt emailed to ${user.email}.`
-          : result.receiptEmailSent === false
-            ? " The receipt email could not be sent; download it from your registered course."
-            : "";
       setRegisteredSuccessMsg(
-        `Payment of ${c.fee} verified! Your seat for ${c.title} is now confirmed.${receiptMessage}`
+        `Payment of ${c.fee} verified! Your seat for ${c.title} is now confirmed.`
       );
       setActiveTab("registered");
       setProcessingSlug(null);
@@ -402,19 +395,16 @@ export default function StudentDashboardPage() {
                               {item.paymentMethod === "online_razorpay" &&
                                 item.paymentId &&
                                 item.orderId && (
-                                  <>
-                                    <DownloadPaymentReceiptButton
-                                      courseTitle={item.courseTitle}
-                                      studentName={item.studentName || user?.name || "Student"}
-                                      studentEmail={user?.email || item.studentEmail}
-                                      studentPhone={item.phone}
-                                      amountInPaise={item.amountInPaise}
-                                      paymentId={item.paymentId}
-                                      orderId={item.orderId}
-                                      paidAt={item.paidAt}
-                                    />
-                                    <EmailPaymentReceiptButton enrollmentId={item.id} />
-                                  </>
+                                  <DownloadPaymentReceiptButton
+                                    courseTitle={item.courseTitle}
+                                    studentName={item.studentName || user?.name || "Student"}
+                                    studentEmail={user?.email || item.studentEmail}
+                                    studentPhone={item.phone}
+                                    amountInPaise={item.amountInPaise}
+                                    paymentId={item.paymentId}
+                                    orderId={item.orderId}
+                                    paidAt={item.paidAt}
+                                  />
                                 )}
                             </div>
                           </div>

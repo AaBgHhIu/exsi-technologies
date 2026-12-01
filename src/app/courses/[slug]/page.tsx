@@ -212,14 +212,11 @@ export default function CourseDetailPage({ params }: { params: { slug: string } 
               <div className="relative aspect-[16/10] w-full bg-[#f4f9ff]">
                 <Image
                   src={course.image}
-                  alt="Illustrative digital design visual"
+                  alt={course.title}
                   fill
                   sizes="(max-width: 1024px) 100vw, 360px"
                   className="object-cover"
                 />
-                <span className="absolute bottom-3 left-3 bg-[#041226]/75 px-2.5 py-1 text-[10px] font-medium text-white">
-                  Illustrative image
-                </span>
               </div>
               <div className="p-6">
                 <span className="text-xs font-semibold uppercase text-[#0e6fd0]">Programme enquiry</span>
