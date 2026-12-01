@@ -32,7 +32,7 @@ export function Hero() {
               className="h-10 w-[140px] brightness-0 invert sm:h-12 sm:w-[166px]"
             />
             <span className="border-l border-white/30 pl-5 text-sm font-medium text-[#a9eaff]">
-              Engineering knowledge into innovation.
+              Empowering Minds. Advancing Technology.
             </span>
           </div>
 
