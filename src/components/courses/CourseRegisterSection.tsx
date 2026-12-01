@@ -16,7 +16,7 @@ import {
   Lock,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { GoogleIcon } from "@/components/auth/GoogleButton";
+import { GoogleButton } from "@/components/auth/GoogleButton";
 import { initiateRazorpayPayment } from "@/lib/razorpayClient";
 
 interface CourseRegisterSectionProps {
@@ -34,7 +34,8 @@ export default function CourseRegisterSection({
   duration,
   batchStart,
 }: CourseRegisterSectionProps) {
-  const { user, enrollments, registerCourse, isRegistered, refreshEnrollments } = useAuth();
+  const { user, enrollments, registerCourse, isRegistered, refreshEnrollments, signInWithGoogle } = useAuth();
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -252,31 +253,43 @@ export default function CourseRegisterSection({
               </div>
             )}
 
-            {/* GOOGLE AUTO-FILL HELPER */}
             {!user ? (
-              <div className="mb-6 p-4 rounded-2xl bg-[#f5f9ff] border border-[#dde8f5] flex items-center justify-between gap-4">
-                <div className="text-xs">
-                  <strong className="text-[#0b1f45] block">Have a Google Account?</strong>
-                  <span className="text-[#5b6e86]">
-                    Sign in with Google to pre-fill your details and track your courses.
-                  </span>
-                </div>
-                <Link
-                  href={`/login?redirect=${encodeURIComponent(`/courses/${courseSlug}#register-section`)}`}
-                  className="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-full text-xs font-semibold bg-white border border-[#cfdef2] hover:bg-[#e8f4fd] hover:border-[#0e6fd0] text-[#0b1f45] transition-all shadow-sm shrink-0"
-                >
-                  <GoogleIcon className="w-3.5 h-3.5" />
-                  <span>Google Sign In</span>
-                </Link>
+              <div className="py-3 text-center">
+                <h3 className="text-lg font-bold text-[#0b1f45] mb-2">Continue with Google</h3>
+                <p className="text-sm text-[#5b6e86] max-w-md mx-auto mb-6">
+                  Sign in first, then complete your details and make the payment.
+                </p>
+                <GoogleButton
+                  onClick={async () => {
+                    setIsSigningIn(true);
+                    try {
+                      await signInWithGoogle({
+                        redirectTo: `/courses/${courseSlug}#register-section`,
+                      });
+                    } catch (error) {
+                      setStatus("error");
+                      setErrorMessage(
+                        error instanceof Error
+                          ? error.message
+                          : "Could not start Google sign-in. Please try again."
+                      );
+                      setIsSigningIn(false);
+                    }
+                  }}
+                  loading={isSigningIn}
+                  label="Continue with Google"
+                  variant="primary"
+                  className="max-w-sm mx-auto"
+                />
               </div>
             ) : (
+              <>
               <div className="mb-6 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center justify-between">
                 <span>
                   Signed in as <strong>{user.name}</strong> ({user.email})
                 </span>
                 <span className="font-semibold text-emerald-700">Account Connected</span>
               </div>
-            )}
 
             {missingRazorpayConfig && (
               <div className="mb-5 p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
@@ -432,6 +445,8 @@ export default function CourseRegisterSection({
                 </div>
               </div>
             </form>
+              </>
+            )}
           </div>
         )}
       </div>

@@ -38,7 +38,7 @@ export default function LoginPage() {
     setIsSubmitting(true);
     setAuthError("");
     try {
-      await signInWithGoogle();
+      await signInWithGoogle({ redirectTo: redirectTarget });
     } catch (err) {
       console.error(err);
       setAuthError(

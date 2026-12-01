@@ -50,7 +50,7 @@ interface AuthContextType {
   enrollments: EnrolledCourseItem[];
   hasRealGoogleConfigured: boolean;
   refreshEnrollments: () => Promise<void>;
-  signInWithGoogle: (customData?: { name?: string; email?: string }) => Promise<void>;
+  signInWithGoogle: (customData?: { name?: string; email?: string; redirectTo?: string }) => Promise<void>;
   signInWithEmail: (email: string, name?: string) => Promise<void>;
   signOut: () => Promise<void>;
   registerCourse: (course: {
@@ -281,17 +281,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   // Google Sign-In Handler
-  const signInWithGoogle = async (customData?: { name?: string; email?: string }) => {
+  const signInWithGoogle = async (customData?: { name?: string; email?: string; redirectTo?: string }) => {
     setLoading(true);
     const supabase = createClient();
 
     // 1. If Supabase is configured with real keys, trigger official OAuth
     if (supabase && supabaseUrl && !supabaseUrl.includes("your-project")) {
       try {
+        const callbackUrl = customData?.redirectTo
+          ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(customData.redirectTo)}`
+          : `${window.location.origin}/auth/callback`;
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
           options: {
-            redirectTo: `${window.location.origin}/auth/callback`,
+            redirectTo: callbackUrl,
             queryParams: {
               access_type: "offline",
               prompt: "consent",
