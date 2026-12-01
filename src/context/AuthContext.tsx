@@ -29,11 +29,16 @@ export interface EnrolledCourseItem {
   id: string;
   courseSlug: string;
   courseTitle: string;
+  studentName: string;
+  studentEmail: string;
   duration: string;
   fee: string;
+  amountInPaise: number;
   batchStart: string;
   status: "approved" | "pending" | "rejected";
   registeredAt: string;
+  paidAt?: string;
+  orderId?: string;
   meetingLink?: string;
   materialsUrl?: string;
   college?: string;
@@ -74,6 +79,7 @@ interface EnrollmentDbRow {
   id: string;
   status: "approved" | "pending" | "rejected";
   created_at: string;
+  approved_at: string | null;
   student_name: string;
   email: string;
   phone: string;
@@ -81,6 +87,7 @@ interface EnrollmentDbRow {
   year: string;
   fee_amount: number;
   payment_id: string | null;
+  order_id: string | null;
   payment_method: "online_razorpay" | "offline" | null;
   courses:
     | {
@@ -116,12 +123,15 @@ function mapEnrollment(row: EnrollmentDbRow): EnrolledCourseItem {
     id: row.id,
     courseSlug: course?.slug || "",
     courseTitle: course?.title || "Course",
+    studentName: row.student_name,
+    studentEmail: row.email,
     duration: course?.duration || "",
     fee: new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: "INR",
       maximumFractionDigits: 0,
     }).format(row.fee_amount),
+    amountInPaise: row.fee_amount * 100,
     batchStart: course?.batch_start_date
       ? new Date(`${course.batch_start_date}T00:00:00`).toLocaleDateString("en-IN", {
           month: "short",
@@ -130,6 +140,8 @@ function mapEnrollment(row: EnrollmentDbRow): EnrolledCourseItem {
       : "",
     status: row.status,
     registeredAt: row.created_at.slice(0, 10),
+    paidAt: row.approved_at || undefined,
+    orderId: row.order_id || undefined,
     meetingLink: privateData?.meeting_link || undefined,
     materialsUrl: privateData?.materials_url || undefined,
     college: row.college,
@@ -243,7 +255,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await supabase
         .from("enrollments")
         .select(
-          "id,status,created_at,student_name,email,phone,college,year,fee_amount,payment_id,payment_method,courses!inner(slug,title,duration,batch_start_date,course_private(meeting_link,materials_url))"
+          "id,status,created_at,approved_at,student_name,email,phone,college,year,fee_amount,payment_id,order_id,payment_method,courses!inner(slug,title,duration,batch_start_date,course_private(meeting_link,materials_url))"
         )
         .eq("user_id", authUser.id)
         .order("created_at", { ascending: false });
@@ -399,7 +411,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const selection =
-      "id,status,created_at,student_name,email,phone,college,year,fee_amount,payment_id,payment_method,courses!inner(slug,title,duration,batch_start_date,course_private(meeting_link,materials_url))";
+      "id,status,created_at,approved_at,student_name,email,phone,college,year,fee_amount,payment_id,order_id,payment_method,courses!inner(slug,title,duration,batch_start_date,course_private(meeting_link,materials_url))";
     const { data: existing, error: existingError } = await supabase
       .from("enrollments")
       .select(selection)

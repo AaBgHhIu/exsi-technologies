@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { GoogleButton } from "@/components/auth/GoogleButton";
+import DownloadPaymentReceiptButton from "@/components/payments/DownloadPaymentReceiptButton";
 import { initiateRazorpayPayment } from "@/lib/razorpayClient";
 
 interface CourseRegisterSectionProps {
@@ -47,6 +48,10 @@ export default function CourseRegisterSection({
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [paymentSuccessData, setPaymentSuccessData] = useState<{
     paymentId?: string;
+    orderId?: string;
+    amountInPaise?: number;
+    paidAt?: string;
+    receiptEmailSent?: boolean;
   }>({});
   const [errorMessage, setErrorMessage] = useState("");
   const [missingRazorpayConfig, setMissingRazorpayConfig] = useState(false);
@@ -152,6 +157,10 @@ export default function CourseRegisterSection({
 
       setPaymentSuccessData({
         paymentId: result.paymentId,
+        orderId: result.orderId,
+        amountInPaise: result.amountInPaise,
+        paidAt: result.paidAt,
+        receiptEmailSent: result.receiptEmailSent,
       });
       await refreshEnrollments();
       setStatus("success");
@@ -243,7 +252,28 @@ export default function CourseRegisterSection({
               <Link href="/dashboard" className="btn btn-primary !py-2.5 !px-6 text-sm">
                 Open Student Dashboard &rarr;
               </Link>
+              {paymentSuccessData.paymentId &&
+                paymentSuccessData.orderId &&
+                paymentSuccessData.amountInPaise !== undefined && (
+                  <DownloadPaymentReceiptButton
+                    courseTitle={courseTitle}
+                    studentName={formData.fullName || user?.name || "Student"}
+                    studentEmail={user?.email || formData.email}
+                    studentPhone={formData.phone}
+                    amountInPaise={paymentSuccessData.amountInPaise}
+                    paymentId={paymentSuccessData.paymentId}
+                    orderId={paymentSuccessData.orderId}
+                    paidAt={paymentSuccessData.paidAt}
+                  />
+                )}
             </div>
+            <p className="mt-4 text-xs text-[#5b6e86]" role="status">
+              {paymentSuccessData.receiptEmailSent === true
+                ? `A payment receipt was emailed to ${user?.email || formData.email}.`
+                : paymentSuccessData.receiptEmailSent === false
+                  ? `We couldn't email the receipt to ${user?.email || formData.email}. You can download it above.`
+                  : "Your payment is verified. Download your receipt above or find it in your student dashboard."}
+            </p>
           </div>
         ) : (
           <div className="bg-white rounded-[24px] border border-[#dde8f5] p-7 sm:p-9 shadow-sm">

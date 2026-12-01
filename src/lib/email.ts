@@ -10,11 +10,13 @@ export async function sendEmail({
   replyTo,
   subject,
   html,
+  attachments,
 }: {
   to: string;
   replyTo?: string;
   subject: string;
   html: string;
+  attachments?: { filename: string; content: string; contentType?: string }[];
 }) {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from = process.env.RESEND_FROM_EMAIL?.trim();
@@ -34,6 +36,15 @@ export async function sendEmail({
       ...(replyTo ? { reply_to: replyTo } : {}),
       subject,
       html,
+      ...(attachments?.length
+        ? {
+            attachments: attachments.map((attachment) => ({
+              filename: attachment.filename,
+              content: attachment.content,
+              ...(attachment.contentType ? { content_type: attachment.contentType } : {}),
+            })),
+          }
+        : {}),
     }),
   });
 

@@ -27,6 +27,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { courses } from "@/config/courses";
 import { GoogleButton, GoogleIcon } from "@/components/auth/GoogleButton";
+import DownloadPaymentReceiptButton from "@/components/payments/DownloadPaymentReceiptButton";
 import { initiateRazorpayPayment } from "@/lib/razorpayClient";
 
 export default function StudentDashboardPage() {
@@ -134,7 +135,15 @@ export default function StudentDashboardPage() {
 
       await refreshEnrollments();
 
-      setRegisteredSuccessMsg(`Payment of ${c.fee} verified! Your seat for ${c.title} is now confirmed.`);
+      const receiptMessage =
+        result.receiptEmailSent === true
+          ? ` Receipt emailed to ${user.email}.`
+          : result.receiptEmailSent === false
+            ? " The receipt email could not be sent; download it from your registered course."
+            : "";
+      setRegisteredSuccessMsg(
+        `Payment of ${c.fee} verified! Your seat for ${c.title} is now confirmed.${receiptMessage}`
+      );
       setActiveTab("registered");
       setProcessingSlug(null);
       setTimeout(() => setRegisteredSuccessMsg(null), 6000);
@@ -389,6 +398,20 @@ export default function StudentDashboardPage() {
                                   <FileText size={14} /> Resources <ExternalLink size={12} />
                                 </a>
                               )}
+                              {item.paymentMethod === "online_razorpay" &&
+                                item.paymentId &&
+                                item.orderId && (
+                                  <DownloadPaymentReceiptButton
+                                    courseTitle={item.courseTitle}
+                                    studentName={item.studentName || user?.name || "Student"}
+                                    studentEmail={user?.email || item.studentEmail}
+                                    studentPhone={item.phone}
+                                    amountInPaise={item.amountInPaise}
+                                    paymentId={item.paymentId}
+                                    orderId={item.orderId}
+                                    paidAt={item.paidAt}
+                                  />
+                                )}
                             </div>
                           </div>
                         </div>
