@@ -52,6 +52,12 @@ export default function CourseDetailPage({ params }: { params: { slug: string } 
             {course.title}
           </h1>
 
+          {course.subtitle && (
+            <p className="text-lg sm:text-xl font-medium text-white mb-3 max-w-3xl">
+              {course.subtitle}
+            </p>
+          )}
+
           <p className="text-[#e0edff] text-base sm:text-lg max-w-2xl leading-relaxed">
             {course.shortDesc}
           </p>
