@@ -18,7 +18,10 @@ export function createPaymentReceiptPdf(data: PaymentReceiptData, logoDataUrl: s
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   const left = 20;
   const right = 190;
-  let y = 32;
+  const logoWidth = 64;
+  const logoProperties = pdf.getImageProperties(logoDataUrl);
+  const logoHeight = (logoWidth * logoProperties.height) / logoProperties.width;
+  let y = Math.max(34, 10 + logoHeight + 6);
 
   pdf.setProperties({
     title: `EXSi payment receipt - ${data.orderId}`,
@@ -26,7 +29,7 @@ export function createPaymentReceiptPdf(data: PaymentReceiptData, logoDataUrl: s
     author: "EXSi Technologies",
   });
 
-  pdf.addImage(logoDataUrl, "PNG", left, 13, 54, 14);
+  pdf.addImage(logoDataUrl, "PNG", left, 10, logoWidth, logoHeight);
   pdf.setTextColor(11, 31, 69);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(14);
