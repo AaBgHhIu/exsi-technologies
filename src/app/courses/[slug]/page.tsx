@@ -69,6 +69,90 @@ export default function CourseDetailPage({ params }: { params: { slug: string } 
         <div className="wrap grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-10 items-start">
           {/* Left: Syllabus & Details */}
           <div>
+            {course.contentTiles ? (
+              <div className="space-y-5">
+                {course.contentTiles.map((tile, index) => (
+                  <section
+                    key={tile.title}
+                    className={`rounded-[20px] border border-[#dde8f5] p-5 sm:p-7 ${
+                      index === (course.contentTiles?.length ?? 0) - 1
+                        ? "bg-[#f5f9ff]"
+                        : "bg-white shadow-sm"
+                    }`}
+                  >
+                    <h2 className="text-xl sm:text-2xl font-semibold text-[#0b1f45] mb-4">
+                      {tile.title}
+                    </h2>
+
+                    {tile.paragraphs?.map((paragraph) => (
+                      <p
+                        key={paragraph}
+                        className="text-sm sm:text-base text-[#5b6e86] leading-relaxed mb-3 last:mb-0"
+                      >
+                        {paragraph}
+                      </p>
+                    ))}
+
+                    {tile.cards && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+                        {tile.cards.map((card) => (
+                          <article
+                            key={card.title}
+                            className="rounded-2xl border border-[#dde8f5] bg-[#f5f9ff] p-5"
+                          >
+                            <h3 className="text-base font-semibold text-[#0b1f45] mb-3">
+                              {card.title}
+                            </h3>
+                            {card.paragraphs?.map((paragraph) => (
+                              <p
+                                key={paragraph}
+                                className="text-sm text-[#5b6e86] leading-relaxed"
+                              >
+                                {paragraph}
+                              </p>
+                            ))}
+                            {card.items && (
+                              <ul className="space-y-2">
+                                {card.items.map((item) => (
+                                  <li
+                                    key={item}
+                                    className="flex items-start gap-2 text-sm text-[#5b6e86] leading-relaxed"
+                                  >
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#0e6fd0] shrink-0 mt-[0.55rem]" />
+                                    <span>{item}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </article>
+                        ))}
+                      </div>
+                    )}
+
+                    {tile.items && (
+                      <ul className="space-y-2.5 mt-4">
+                        {tile.items.map((item) => (
+                          <li
+                            key={item}
+                            className="flex items-start gap-2.5 text-sm sm:text-base text-[#5b6e86] leading-relaxed"
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#0e6fd0] shrink-0 mt-[0.6rem]" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {tile.footer && (
+                      <p className="mt-4 text-sm sm:text-base font-medium text-[#0b1f45] leading-relaxed">
+                        {tile.footer}
+                      </p>
+                    )}
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <>
             <div className="mb-10">
               <h2 className="text-2xl font-semibold text-[#0b1f45] mb-3">
                 About this course
@@ -118,6 +202,8 @@ export default function CourseDetailPage({ params }: { params: { slug: string } 
                 ))}
               </div>
             </div>
+              </>
+            )}
           </div>
 
           {/* Right: Sticky Card */}
