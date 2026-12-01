@@ -64,7 +64,7 @@ export const courses: Course[] = [
       "Learn how digital systems are designed, described, simulated, and verified through a practical, project-oriented learning experience. This course takes you beyond Verilog syntax. It introduces you to the semiconductor industry and the different stages involved in digital chip development, builds your understanding of digital logic and RTL design, and guides you through developing and verifying a functional digital hardware module. Through interactive sessions, hands-on coding challenges, simulation exercises, and team-based project development, you will gain practical exposure to the way digital hardware engineers approach real design problems.",
     duration: "4 weeks",
     mode: "Live online",
-    fee: "₹10",
+    fee: "₹1,000",
     batchStart: "Jan 1",
     level: "",
     enquiryOnly: false,
