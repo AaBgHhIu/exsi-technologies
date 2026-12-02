@@ -1,4 +1,4 @@
-import { siteConfig } from "@/config/site";
+import { getEmailComposeUrl, siteConfig } from "@/config/site";
 
 export default function Topbar() {
   return (
@@ -9,7 +9,9 @@ export default function Topbar() {
           </span>
         <div className="flex items-center gap-4">
           <a
-            href={`mailto:${siteConfig.email}`}
+            href={getEmailComposeUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
             className="hidden md:inline hover:text-[#16b9df] transition-colors"
           >
             {siteConfig.email}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { siteConfig } from "@/config/site";
+import { getEmailComposeUrl, siteConfig } from "@/config/site";
 import { Mail, Phone, MapPin, MessageSquare, Linkedin } from "lucide-react";
 import { ContactEnquiryForm } from "@/components/contact/ContactEnquiryForm";
 
@@ -51,7 +51,12 @@ export default function ContactPage() {
               <div className="space-y-4 pt-2 text-sm text-[#e3eef8]">
                 <div className="flex items-center gap-3">
                   <Mail size={18} className="text-[#55d3f1] shrink-0" />
-                  <a href={`mailto:${siteConfig.email}`} className="hover:underline">
+                  <a
+                    href={getEmailComposeUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
                     {siteConfig.email}
                   </a>
                 </div>

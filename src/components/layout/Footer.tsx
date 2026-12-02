@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { siteConfig } from "@/config/site";
+import { getEmailComposeUrl, siteConfig } from "@/config/site";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -60,7 +60,9 @@ export default function Footer() {
               LinkedIn
             </a>
             <a
-              href={`mailto:${siteConfig.email}`}
+              href={getEmailComposeUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
               className="block text-[0.93rem] py-0.5 text-[#b9cdee] hover:text-white transition-colors"
             >
               Email us

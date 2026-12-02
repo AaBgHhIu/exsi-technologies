@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { siteConfig } from "@/config/site";
+import { getEmailComposeUrl, siteConfig } from "@/config/site";
 import { sendEnquiry } from "@/lib/enquiries";
 
 export function ContactSection() {
@@ -66,7 +66,9 @@ export function ContactSection() {
                   ✉
                 </b>
                 <a
-                  href={`mailto:${siteConfig.email}`}
+                  href={getEmailComposeUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="hover:underline text-white font-medium"
                 >
                   {siteConfig.email}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { siteConfig } from "@/config/site";
+import { getEmailComposeUrl, siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -47,7 +47,12 @@ export default function PrivacyPage() {
           <h2 className="text-base font-bold text-[#071a33] mb-2">4. Contact For Privacy Requests</h2>
           <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
             If you have questions regarding your data or wish to update your records, please contact us at{" "}
-            <a href={`mailto:${siteConfig.email}`} className="text-[#0878d1] font-semibold hover:underline">
+            <a
+              href={getEmailComposeUrl("Privacy request for EXSi Technologies")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#0878d1] font-semibold hover:underline"
+            >
               {siteConfig.email}
             </a>.
           </p>

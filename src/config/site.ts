@@ -62,4 +62,14 @@ export const siteConfig = {
   },
 };
 
+export function getEmailComposeUrl(subject = "Enquiry for EXSi Technologies") {
+  const query = new URLSearchParams({
+    view: "cm",
+    fs: "1",
+    to: siteConfig.email,
+    su: subject,
+  });
+  return `https://mail.google.com/mail/?${query.toString()}`;
+}
+
 export type SiteConfig = typeof siteConfig;
