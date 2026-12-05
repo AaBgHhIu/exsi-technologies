@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-const COURSE_SLUG = "verilog-hdl-rtl-design";
-
 type QuestionRow = {
   id: string;
   position: number;
@@ -30,13 +28,11 @@ async function getApprovedStudent() {
     };
   }
 
-  const { data: enrollment, error: enrollmentError } = await supabase
+  const { data: enrollments, error: enrollmentError } = await supabase
     .from("enrollments")
-    .select("id,courses!inner(slug)")
+    .select("course_id")
     .eq("user_id", user.id)
-    .eq("status", "approved")
-    .eq("courses.slug", COURSE_SLUG)
-    .maybeSingle();
+    .eq("status", "approved");
 
   if (enrollmentError) {
     console.error("Could not verify activity enrollment:", enrollmentError.message);
@@ -44,7 +40,7 @@ async function getApprovedStudent() {
       response: NextResponse.json({ error: "Could not verify your course enrollment." }, { status: 500 }),
     };
   }
-  if (!enrollment) {
+  if (!enrollments?.length) {
     return {
       response: NextResponse.json(
         { error: "Activities are available to approved students in this course." },
@@ -63,7 +59,11 @@ async function getApprovedStudent() {
     };
   }
 
-  return { user, adminClient };
+  return {
+    user,
+    adminClient,
+    courseIds: enrollments.map((enrollment) => enrollment.course_id),
+  };
 }
 
 async function getLeaderboard(
@@ -121,20 +121,22 @@ export async function GET() {
     const result = await getApprovedStudent();
     if ("response" in result) return result.response;
 
-    const { data: course, error: courseError } = await result.adminClient
-      .from("courses")
-      .select("id")
-      .eq("slug", COURSE_SLUG)
-      .maybeSingle();
-    if (courseError || !course) {
-      console.error("Could not find course for learning activities:", courseError?.message);
+    const { data: assignments, error: assignmentsError } = await result.adminClient
+      .from("activity_courses")
+      .select("activity_id,course_id")
+      .in("course_id", result.courseIds);
+    if (assignmentsError) {
+      console.error("Could not load activity course assignments:", assignmentsError.message);
       return NextResponse.json({ error: "Could not load course activities." }, { status: 500 });
     }
 
+    const activityIds = Array.from(new Set((assignments || []).map((assignment) => assignment.activity_id)));
+    if (!activityIds.length) return NextResponse.json({ activities: [] });
+
     const { data: activities, error: activitiesError } = await result.adminClient
       .from("course_activities")
-      .select("id,slug,title,description,day_number,status")
-      .eq("course_id", course.id)
+      .select("id,slug,title,description,day_number,status,activity_type")
+      .in("id", activityIds)
       .order("day_number", { ascending: true });
     if (activitiesError) {
       console.error("Could not load course activities:", activitiesError.message);
@@ -142,6 +144,27 @@ export async function GET() {
         { error: "Could not load activities. The activities database migration may not be applied yet." },
         { status: 500 }
       );
+    }
+
+    const assignedCourseIds = Array.from(
+      new Set((assignments || []).map((assignment) => assignment.course_id))
+    );
+    const { data: enrolledCourses, error: enrolledCoursesError } = await result.adminClient
+      .from("courses")
+      .select("id,title")
+      .in("id", assignedCourseIds);
+    if (enrolledCoursesError) {
+      console.error("Could not load activity course names:", enrolledCoursesError.message);
+      return NextResponse.json({ error: "Could not load course activities." }, { status: 500 });
+    }
+    const courseNames = new Map((enrolledCourses || []).map((course) => [course.id, course.title]));
+    const coursesByActivityId = new Map<string, string[]>();
+    for (const assignment of assignments || []) {
+      const courseName = courseNames.get(assignment.course_id);
+      if (!courseName) continue;
+      const assigned = coursesByActivityId.get(assignment.activity_id) || [];
+      assigned.push(courseName);
+      coursesByActivityId.set(assignment.activity_id, assigned);
     }
 
     const responseActivities = [];
@@ -172,6 +195,7 @@ export async function GET() {
 
       responseActivities.push({
         ...activity,
+        courses: coursesByActivityId.get(activity.id) || [],
         questions,
         attempt: attempt || null,
         leaderboard: leaderboard.entries,
@@ -216,11 +240,23 @@ export async function POST(request: Request) {
   try {
     const { data: activity, error: activityError } = await result.adminClient
       .from("course_activities")
-      .select("id,status,courses!inner(slug)")
+      .select("id,status,activity_type")
       .eq("id", activityId)
-      .eq("courses.slug", COURSE_SLUG)
       .maybeSingle();
     if (activityError || !activity) {
+      return NextResponse.json({ error: "Activity not found." }, { status: 404 });
+    }
+    if (activity.activity_type !== "quiz") {
+      return NextResponse.json({ error: "This activity type is not available yet." }, { status: 409 });
+    }
+    const { data: assignment, error: assignmentError } = await result.adminClient
+      .from("activity_courses")
+      .select("activity_id")
+      .eq("activity_id", activityId)
+      .in("course_id", result.courseIds)
+      .limit(1)
+      .maybeSingle();
+    if (assignmentError || !assignment) {
       return NextResponse.json({ error: "Activity not found." }, { status: 404 });
     }
     if (activity.status !== "open") {
