@@ -60,13 +60,23 @@ export default function Navbar() {
 
           {/* User Auth Status or Sign In Link */}
           {user ? (
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-[#0e6fd0] text-[#0a58a8]"
-            >
-              <GraduationCap size={15} />
-              <span>My Courses ({enrollments.length})</span>
-            </Link>
+            <>
+              {enrollments.some((item) => item.status === "approved") && (
+                <Link
+                  href="/activities"
+                  className="transition-colors hover:text-[#0e6fd0]"
+                >
+                  Activities
+                </Link>
+              )}
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-[#0e6fd0] text-[#0a58a8]"
+              >
+                <GraduationCap size={15} />
+                <span>My Courses ({enrollments.length})</span>
+              </Link>
+            </>
           ) : (
             <Link
               href="/login"
@@ -125,18 +135,29 @@ export default function Navbar() {
             )}
 
             {user ? (
-              <Link
-                href="/dashboard"
-                onClick={() => setOpen(false)}
-                className="py-2.5 px-4 rounded-xl bg-[#e8f4fd] text-[#0a58a8] text-sm font-semibold flex items-center justify-between"
-              >
-                <span className="flex items-center gap-2">
-                  <GraduationCap size={16} /> My Registered Courses
-                </span>
-                <span className="py-0.5 px-2 bg-white rounded-full text-xs">
-                  {enrollments.length}
-                </span>
-              </Link>
+              <>
+                {enrollments.some((item) => item.status === "approved") && (
+                  <Link
+                    href="/activities"
+                    onClick={() => setOpen(false)}
+                    className="py-2.5 px-4 rounded-xl border border-[#cfdef2] text-[#0b1f45] text-sm font-semibold"
+                  >
+                    Learning Activities
+                  </Link>
+                )}
+                <Link
+                  href="/dashboard"
+                  onClick={() => setOpen(false)}
+                  className="py-2.5 px-4 rounded-xl bg-[#e8f4fd] text-[#0a58a8] text-sm font-semibold flex items-center justify-between"
+                >
+                  <span className="flex items-center gap-2">
+                    <GraduationCap size={16} /> My Registered Courses
+                  </span>
+                  <span className="py-0.5 px-2 bg-white rounded-full text-xs">
+                    {enrollments.length}
+                  </span>
+                </Link>
+              </>
             ) : (
               <Link
                 href="/login"

@@ -23,6 +23,7 @@ import {
   Trash2,
   ShieldCheck,
   Zap,
+  ClipboardList,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { courses } from "@/config/courses";
@@ -193,6 +194,14 @@ export default function StudentDashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            {enrollments.some((item) => item.status === "approved") && (
+              <Link
+                href="/activities"
+                className="inline-flex items-center gap-2 rounded-full border border-[#cfdef2] bg-white px-5 py-2.5 text-xs font-semibold text-[#0b1f45] transition-colors hover:bg-[#f5f9ff]"
+              >
+                <ClipboardList size={14} /> Learning Activities
+              </Link>
+            )}
             <Link
               href="/courses"
               className="btn btn-primary !py-2.5 !px-5 text-xs font-semibold"

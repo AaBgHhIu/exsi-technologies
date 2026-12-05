@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { FeedbackRecord, getFeedback } from "@/lib/feedback";
+import ActivityReleasePanel from "@/components/admin/ActivityReleasePanel";
 import {
   getAllRegistrations,
   updateRegistrationStatus,
@@ -229,6 +230,8 @@ export default function AdminPage() {
             </button>
           </div>
         )}
+
+        <ActivityReleasePanel />
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">

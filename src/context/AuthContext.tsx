@@ -2,17 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
-
-export const ADMIN_EMAILS = [
-  "tbabhimanue06@gmail.com",
-  "tbabhimanue6@gmail.com",
-  "basilthankachan274@gmail.com",
-];
-
-export function checkIsAdmin(email?: string | null): boolean {
-  if (!email) return false;
-  return ADMIN_EMAILS.includes(email.toLowerCase().trim());
-}
+import { isAdminEmail } from "@/config/admins";
 
 export interface StudentUser {
   id: string;
@@ -166,7 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       supabaseUrl.startsWith("https://")
   );
 
-  const isAdmin = checkIsAdmin(user?.email);
+  const isAdmin = isAdminEmail(user?.email);
 
   // Initialize from Supabase; local storage remains a demo-only fallback.
   useEffect(() => {

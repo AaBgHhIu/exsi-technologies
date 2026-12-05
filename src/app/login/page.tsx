@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { CheckCircle2, KeyRound } from "lucide-react";
-import { useAuth, checkIsAdmin } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
+import { isAdminEmail } from "@/config/admins";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 
 export default function LoginPage() {
@@ -26,7 +27,7 @@ export default function LoginPage() {
 
   // If already logged in, redirect to admin if admin, else dashboard
   if (user) {
-    if (checkIsAdmin(user.email) && !searchParams.get("redirect")) {
+    if (isAdminEmail(user.email) && !searchParams.get("redirect")) {
       router.replace("/admin");
     } else {
       router.replace(redirectTarget);
