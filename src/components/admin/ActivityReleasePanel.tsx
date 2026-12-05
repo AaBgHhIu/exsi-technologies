@@ -4,8 +4,10 @@ import { FormEvent, useEffect, useState } from "react";
 import {
   CheckCircle2,
   ClipboardList,
+  Download,
   LockKeyhole,
   Plus,
+  RotateCcw,
   Trash2,
   Trophy,
   Unlock,
@@ -22,6 +24,22 @@ interface AdminLeaderboardEntry {
 interface AdminCourse {
   id: string;
   title: string;
+}
+
+interface OverallLeaderboardEntry {
+  rank: number;
+  studentName: string;
+  score: number;
+  totalPoints: number;
+  percentage: number;
+  activitiesCompleted: number;
+  submittedAt: string;
+}
+
+interface CourseOverallLeaderboard {
+  courseId: string;
+  courseTitle: string;
+  entries: OverallLeaderboardEntry[];
 }
 
 interface AdminActivity {
@@ -47,9 +65,31 @@ function createQuestionDraft(): QuizQuestionDraft {
   return { prompt: "", options: ["", "", "", ""], correctOption: 0, points: 1 };
 }
 
+function csvCell(value: string | number) {
+  const text = String(value);
+  const safeText = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safeText.replace(/"/g, '""')}"`;
+}
+
+function downloadCsv(filename: string, headers: (string | number)[], rows: (string | number)[][]) {
+  const content = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 export default function ActivityReleasePanel() {
   const [activities, setActivities] = useState<AdminActivity[]>([]);
   const [courses, setCourses] = useState<AdminCourse[]>([]);
+  const [overallLeaderboards, setOverallLeaderboards] = useState<CourseOverallLeaderboard[]>([]);
+  const [selectedOverallCourseId, setSelectedOverallCourseId] = useState("");
+  const [activeTab, setActiveTab] = useState<"activities" | "overall" | "add">("activities");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dayNumber, setDayNumber] = useState("1");
@@ -70,6 +110,8 @@ export default function ActivityReleasePanel() {
       if (!response.ok) throw new Error(result.error || "Could not load activities.");
       setActivities(result.activities);
       setCourses(result.courses);
+      setOverallLeaderboards(result.overallLeaderboards || []);
+      setSelectedOverallCourseId((current) => current || result.courses[0]?.id || "");
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Could not load activities.");
     } finally {
@@ -113,6 +155,7 @@ export default function ActivityReleasePanel() {
       setDayNumber("1");
       setSelectedCourseIds([]);
       setQuestions([createQuestionDraft()]);
+      setActiveTab("activities");
       await loadActivities();
       setNotice("Quiz created as a draft. Open it when it is ready for students.");
     } catch (createError) {
@@ -147,6 +190,103 @@ export default function ActivityReleasePanel() {
     }
   }
 
+  async function runDeleteAction(
+    payload: Record<string, string>,
+    confirmation: string,
+    successMessage: (result: { deletedAttempts?: number }) => string,
+    busyKey: string
+  ) {
+    if (!window.confirm(confirmation)) return;
+    setUpdatingId(busyKey);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/activities", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not update this activity.");
+      await loadActivities();
+      setNotice(successMessage(result));
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Could not update leaderboard data.");
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  function deleteActivity(activity: AdminActivity) {
+    void runDeleteAction(
+      { action: "delete-activity", activityId: activity.id },
+      `Permanently delete "${activity.title}" and all of its questions and student attempts? This cannot be undone.`,
+      () => "Activity and its student attempts were deleted.",
+      `delete:${activity.id}`
+    );
+  }
+
+  function clearActivityLeaderboard(activity: AdminActivity) {
+    void runDeleteAction(
+      { action: "clear-activity", activityId: activity.id },
+      `Permanently clear all attempts and leaderboard results for "${activity.title}"? Students can submit again when the activity is open.`,
+      (result) => `Cleared ${result.deletedAttempts || 0} attempt(s) for ${activity.title}.`,
+      `clear:${activity.id}`
+    );
+  }
+
+  function clearCourseLeaderboards(course: AdminCourse) {
+    void runDeleteAction(
+      { action: "clear-course", courseId: course.id },
+      `Permanently clear all activity attempts and leaderboard results for every activity in "${course.title}"? Students can submit again when each activity is open. This cannot be undone.`,
+      (result) => `Cleared ${result.deletedAttempts || 0} attempt(s) for ${course.title}.`,
+      `course:${course.id}`
+    );
+  }
+
+  function exportActivityLeaderboard(activity: AdminActivity) {
+    downloadCsv(
+      `${activity.slug}-leaderboard.csv`,
+      ["Rank", "Student", "Score", "Possible points", "Submitted at"],
+      activity.leaderboard.map((entry) => [
+        entry.rank,
+        entry.studentName,
+        entry.score,
+        entry.totalPoints,
+        new Date(entry.submittedAt).toLocaleString("en-IN"),
+      ])
+    );
+  }
+
+  function exportOverallLeaderboard(leaderboard: CourseOverallLeaderboard) {
+    downloadCsv(
+      `${leaderboard.courseId}-overall-leaderboard.csv`,
+      [
+        "Rank",
+        "Student",
+        "Earned points",
+        "Possible points",
+        "Percentage",
+        "Activities completed",
+        "Latest submission",
+      ],
+      leaderboard.entries.map((entry) => [
+        entry.rank,
+        entry.studentName,
+        entry.score,
+        entry.totalPoints,
+        `${entry.percentage}%`,
+        entry.activitiesCompleted,
+        new Date(entry.submittedAt).toLocaleString("en-IN"),
+      ])
+    );
+  }
+
+  const selectedOverallLeaderboard = overallLeaderboards.find(
+    (leaderboard) => leaderboard.courseId === selectedOverallCourseId
+  );
+  const selectedOverallCourse = courses.find((course) => course.id === selectedOverallCourseId);
+
   return (
     <section className="mb-8 rounded-[24px] border border-[#dde8f5] bg-white p-6 shadow-sm sm:p-8">
       <div className="mb-5 flex items-start gap-3">
@@ -175,7 +315,33 @@ export default function ActivityReleasePanel() {
         </p>
       )}
 
-      <form onSubmit={createQuiz} className="mb-8 rounded-2xl border border-[#dde8f5] bg-[#f8fbfe] p-4 sm:p-6">
+      <div role="tablist" aria-label="Learning activity tools" className="mb-5 flex flex-wrap gap-2 border-b border-[#e5edf5] pb-3">
+        {[
+          { id: "activities", label: "Activities" },
+          { id: "overall", label: "Overall leaderboard" },
+          { id: "add", label: "Add activity" },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            id={`activity-tab-${tab.id}`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            aria-controls={`activity-panel-${tab.id}`}
+            onClick={() => setActiveTab(tab.id as "activities" | "overall" | "add")}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+              activeTab === tab.id
+                ? "bg-[#0e6fd0] text-white"
+                : "bg-[#f3f7fb] text-[#425873] hover:bg-[#e8f4fd]"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === "add" && (
+      <form id="activity-panel-add" role="tabpanel" aria-labelledby="activity-tab-add" onSubmit={createQuiz} className="mb-8 rounded-2xl border border-[#dde8f5] bg-[#f8fbfe] p-4 sm:p-6">
         <h3 className="font-bold text-[#0b1f45]">Create quiz</h3>
         <p className="mt-1 text-sm text-[#5b6e86]">
           New quizzes start locked as drafts. Student scores are calculated on the server.
@@ -367,7 +533,92 @@ export default function ActivityReleasePanel() {
           </button>
         </div>
       </form>
+      )}
 
+      {activeTab === "overall" && (
+        <div id="activity-panel-overall" role="tabpanel" aria-labelledby="activity-tab-overall">
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <label className="w-full text-sm font-medium text-[#425873] sm:max-w-md">
+              Course
+              <select
+                value={selectedOverallCourseId}
+                onChange={(event) => setSelectedOverallCourseId(event.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[#ccd9e8] bg-white px-3 py-2.5 text-[#0b1f45] outline-none focus:border-[#0e6fd0]"
+              >
+                {courses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => selectedOverallLeaderboard && exportOverallLeaderboard(selectedOverallLeaderboard)}
+                disabled={!selectedOverallLeaderboard?.entries.length}
+                className="inline-flex items-center gap-2 rounded-full border border-[#ccd9e8] px-4 py-2.5 text-sm font-semibold text-[#0b1f45] hover:bg-[#f5f9ff] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Download size={15} /> Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => selectedOverallCourse && clearCourseLeaderboards(selectedOverallCourse)}
+                disabled={!selectedOverallLeaderboard?.entries.length || updatingId !== null}
+                className="inline-flex items-center gap-2 rounded-full border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <RotateCcw size={15} /> Clear course results
+              </button>
+            </div>
+          </div>
+          <p className="mb-4 text-xs leading-relaxed text-[#71839a]">
+            Overall score is earned points divided by the possible points across this course&apos;s released quizzes.
+            Clearing course results permanently deletes all attempts for this course. Reopen activities before students retake them.
+          </p>
+          {loading ? (
+            <p className="py-4 text-sm text-[#5b6e86]">Loading overall leaderboard...</p>
+          ) : !selectedOverallLeaderboard?.entries.length ? (
+            <p className="rounded-xl border border-[#dde8f5] bg-[#f8fbfe] p-5 text-sm text-[#71839a]">
+              No results are available for this course yet.
+            </p>
+          ) : (
+            <div className="max-h-[32rem] overflow-auto rounded-xl border border-[#edf2f8]">
+              <table className="w-full min-w-[560px] text-left text-sm">
+                <thead className="sticky top-0 bg-white text-xs uppercase tracking-wide text-[#71839a]">
+                  <tr>
+                    <th className="px-3 py-3">Rank</th>
+                    <th className="px-3 py-3">Student</th>
+                    <th className="px-3 py-3">Overall score</th>
+                    <th className="px-3 py-3">Activities</th>
+                    <th className="px-3 py-3">Latest submission</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#edf2f8]">
+                  {selectedOverallLeaderboard.entries.map((entry) => (
+                    <tr key={`${entry.rank}-${entry.studentName}-${entry.submittedAt}`}>
+                      <td className="px-3 py-3 font-semibold text-[#0e6fd0]">#{entry.rank}</td>
+                      <td className="px-3 py-3 font-medium text-[#0b1f45]">{entry.studentName}</td>
+                      <td className="px-3 py-3 text-[#425873]">
+                        {entry.score}/{entry.totalPoints} ({entry.percentage}%)
+                      </td>
+                      <td className="px-3 py-3 text-[#425873]">{entry.activitiesCompleted}</td>
+                      <td className="px-3 py-3 text-[#71839a]">
+                        {new Date(entry.submittedAt).toLocaleString("en-IN", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === "activities" && (
+      <div id="activity-panel-activities" role="tabpanel" aria-labelledby="activity-tab-activities">
       <h3 className="mb-3 font-bold text-[#0b1f45]">Created activities</h3>
       {loading ? (
         <p className="py-4 text-sm text-[#5b6e86]">Loading activities...</p>
@@ -427,6 +678,24 @@ export default function ActivityReleasePanel() {
                     Leaderboard ({activity.leaderboard.length}{" "}
                     {activity.leaderboard.length === 1 ? "attempt" : "attempts"})
                   </h5>
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => exportActivityLeaderboard(activity)}
+                      disabled={!activity.leaderboard.length}
+                      className="inline-flex items-center gap-2 rounded-full border border-[#ccd9e8] px-3 py-2 text-xs font-semibold text-[#0b1f45] hover:bg-[#f5f9ff] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Download size={14} /> Export CSV
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => clearActivityLeaderboard(activity)}
+                      disabled={!activity.leaderboard.length || updatingId !== null}
+                      className="inline-flex items-center gap-2 rounded-full border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <RotateCcw size={14} /> Clear results
+                    </button>
+                  </div>
                   {activity.leaderboard.length === 0 ? (
                     <p className="text-sm text-[#71839a]">No students have submitted this activity yet.</p>
                   ) : (
@@ -461,10 +730,22 @@ export default function ActivityReleasePanel() {
                     </div>
                   )}
                 </div>
+                <div className="mt-4 flex justify-end border-t border-[#edf2f8] pt-3">
+                  <button
+                    type="button"
+                    onClick={() => deleteActivity(activity)}
+                    disabled={updatingId !== null}
+                    className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Trash2 size={14} /> Delete activity
+                  </button>
+                </div>
               </article>
             );
           })}
         </div>
+      )}
+      </div>
       )}
     </section>
   );

@@ -104,6 +104,94 @@ async function getActivityLeaderboard(
   });
 }
 
+async function getCourseOverallLeaderboard(
+  adminClient: NonNullable<ReturnType<typeof createAdminClient>>,
+  activityIds: string[]
+) {
+  if (!activityIds.length) return [];
+
+  const { data: questions, error: questionsError } = await adminClient
+    .from("activity_questions")
+    .select("activity_id,points")
+    .in("activity_id", activityIds);
+  if (questionsError) throw new Error(`Could not load course activity points: ${questionsError.message}`);
+
+  const totalPoints = (questions || []).reduce((total, question) => total + question.points, 0);
+  if (!totalPoints) return [];
+
+  const attempts = [];
+  let start = 0;
+  const pageSize = 1000;
+  while (true) {
+    const { data, error } = await adminClient
+      .from("activity_attempts")
+      .select("user_id,score,submitted_at")
+      .in("activity_id", activityIds)
+      .order("score", { ascending: false })
+      .range(start, start + pageSize - 1);
+    if (error) throw new Error(`Could not load course leaderboard: ${error.message}`);
+    attempts.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+    start += pageSize;
+  }
+
+  const totalsByUser = new Map<
+    string,
+    { score: number; activitiesCompleted: number; submittedAt: string }
+  >();
+  for (const attempt of attempts) {
+    const current = totalsByUser.get(attempt.user_id) || {
+      score: 0,
+      activitiesCompleted: 0,
+      submittedAt: attempt.submitted_at,
+    };
+    current.score += attempt.score;
+    current.activitiesCompleted += 1;
+    if (attempt.submitted_at > current.submittedAt) current.submittedAt = attempt.submitted_at;
+    totalsByUser.set(attempt.user_id, current);
+  }
+
+  const userIds = Array.from(totalsByUser.keys());
+  const namesById = new Map<string, string>();
+  const profilePageSize = 500;
+  for (let offset = 0; offset < userIds.length; offset += profilePageSize) {
+    const { data: profiles, error } = await adminClient
+      .from("profiles")
+      .select("id,full_name")
+      .in("id", userIds.slice(offset, offset + profilePageSize));
+    if (error) throw new Error(`Could not load course leaderboard names: ${error.message}`);
+    for (const profile of profiles || []) namesById.set(profile.id, profile.full_name);
+  }
+
+  const ranked = Array.from(totalsByUser.entries())
+    .map(([userId, result]) => ({
+      userId,
+      studentName: namesById.get(userId) || "Student",
+      score: result.score,
+      totalPoints,
+      percentage: Math.round((result.score / totalPoints) * 10000) / 100,
+      activitiesCompleted: result.activitiesCompleted,
+      submittedAt: result.submittedAt,
+    }))
+    .sort((left, right) => right.score - left.score || left.studentName.localeCompare(right.studentName));
+
+  let rank = 0;
+  let previousScore: number | null = null;
+  return ranked.map((entry, index) => {
+    if (entry.score !== previousScore) rank = index + 1;
+    previousScore = entry.score;
+    return {
+      rank,
+      studentName: entry.studentName,
+      score: entry.score,
+      totalPoints: entry.totalPoints,
+      percentage: entry.percentage,
+      activitiesCompleted: entry.activitiesCompleted,
+      submittedAt: entry.submittedAt,
+    };
+  });
+}
+
 export async function GET() {
   try {
     const result = await getAdminClients();
@@ -157,7 +245,28 @@ export async function GET() {
       }))
     );
 
-    return NextResponse.json({ activities, courses: courses || [] });
+    const activityById = new Map((activityRows || []).map((activity) => [activity.id, activity]));
+    const activityIdsByCourse = new Map<string, string[]>();
+    for (const assignment of assignments || []) {
+      const activity = activityById.get(assignment.activity_id);
+      if (!activity || activity.status === "draft" || activity.activity_type !== "quiz") continue;
+      const assigned = activityIdsByCourse.get(assignment.course_id) || [];
+      assigned.push(assignment.activity_id);
+      activityIdsByCourse.set(assignment.course_id, assigned);
+    }
+
+    const overallLeaderboards = await Promise.all(
+      (courses || []).map(async (course) => ({
+        courseId: course.id,
+        courseTitle: course.title,
+        entries: await getCourseOverallLeaderboard(
+          result.adminClient,
+          activityIdsByCourse.get(course.id) || []
+        ),
+      }))
+    );
+
+    return NextResponse.json({ activities, courses: courses || [], overallLeaderboards });
   } catch (error: unknown) {
     console.error(
       "Could not load learning activities:",
@@ -370,14 +479,11 @@ export async function PATCH(request: Request) {
       .eq("id", activityId)
       .select("id,slug,title,description,day_number,status,activity_type")
       .maybeSingle();
-
     if (error) {
       console.error("Could not update activity status:", error.message);
       return NextResponse.json({ error: "Could not update this activity." }, { status: 500 });
     }
-    if (!data) {
-      return NextResponse.json({ error: "Activity not found." }, { status: 404 });
-    }
+    if (!data) return NextResponse.json({ error: "Activity not found." }, { status: 404 });
 
     return NextResponse.json({ activity: data });
   } catch (error: unknown) {
@@ -386,5 +492,116 @@ export async function PATCH(request: Request) {
       error instanceof Error ? error.message : "Unexpected error"
     );
     return NextResponse.json({ error: "Could not update this activity." }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  let payload: unknown;
+  try {
+    payload = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+  if (!isRecord(payload)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  const action = payload.action;
+  const activityId = typeof payload.activityId === "string" ? payload.activityId : "";
+  const courseId = typeof payload.courseId === "string" ? payload.courseId : "";
+  if (
+    (action === "delete-activity" && !activityId) ||
+    (action === "clear-activity" && !activityId) ||
+    (action === "clear-course" && !courseId) ||
+    (action !== "delete-activity" && action !== "clear-activity" && action !== "clear-course")
+  ) {
+    return NextResponse.json({ error: "Choose an activity or course action." }, { status: 400 });
+  }
+
+  try {
+    const result = await getAdminClients();
+    if ("error" in result) return result.error;
+    const adminClient = result.adminClient;
+
+    if (action === "delete-activity") {
+      const { data, error } = await adminClient
+        .from("course_activities")
+        .delete()
+        .eq("id", activityId)
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        console.error("Could not delete activity:", error.message);
+        return NextResponse.json({ error: "Could not delete this activity." }, { status: 500 });
+      }
+      if (!data) return NextResponse.json({ error: "Activity not found." }, { status: 404 });
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "clear-activity") {
+      const { data: activity, error: activityError } = await adminClient
+        .from("course_activities")
+        .select("id")
+        .eq("id", activityId)
+        .maybeSingle();
+      if (activityError) {
+        console.error("Could not find activity to reset:", activityError.message);
+        return NextResponse.json({ error: "Could not load this activity." }, { status: 500 });
+      }
+      if (!activity) {
+        return NextResponse.json({ error: "Activity not found." }, { status: 404 });
+      }
+      const { data: attempts, error } = await adminClient
+        .from("activity_attempts")
+        .delete()
+        .eq("activity_id", activityId)
+        .select("id");
+      if (error) {
+        console.error("Could not clear activity attempts:", error.message);
+        return NextResponse.json({ error: "Could not clear this activity leaderboard." }, { status: 500 });
+      }
+      return NextResponse.json({ success: true, deletedAttempts: attempts?.length || 0 });
+    }
+
+    const { data: course, error: courseError } = await adminClient
+      .from("courses")
+      .select("id")
+      .eq("id", courseId)
+      .maybeSingle();
+    if (courseError) {
+      console.error("Could not find course to reset:", courseError.message);
+      return NextResponse.json({ error: "Could not load this course." }, { status: 500 });
+    }
+    if (!course) return NextResponse.json({ error: "Course not found." }, { status: 404 });
+
+    const { data: assignments, error: assignmentsError } = await adminClient
+      .from("activity_courses")
+      .select("activity_id")
+      .eq("course_id", courseId);
+    if (assignmentsError) {
+      console.error("Could not find course activities to reset:", assignmentsError.message);
+      return NextResponse.json({ error: "Could not clear course leaderboards." }, { status: 500 });
+    }
+
+    const activityIds = Array.from(new Set((assignments || []).map((assignment) => assignment.activity_id)));
+    if (!activityIds.length) return NextResponse.json({ success: true, deletedAttempts: 0 });
+
+    const { data: attempts, error } = await adminClient
+      .from("activity_attempts")
+      .delete()
+      .in("activity_id", activityIds)
+      .select("id");
+    if (error) {
+      console.error("Could not clear course attempts:", error.message);
+      return NextResponse.json({ error: "Could not clear course leaderboards." }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true, deletedAttempts: attempts?.length || 0 });
+  } catch (error: unknown) {
+    console.error(
+      "Could not update activity leaderboard data:",
+      error instanceof Error ? error.message : "Unexpected error"
+    );
+    return NextResponse.json({ error: "Could not update leaderboard data." }, { status: 500 });
   }
 }
