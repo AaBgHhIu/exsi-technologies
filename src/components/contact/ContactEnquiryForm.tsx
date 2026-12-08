@@ -21,7 +21,7 @@ export function ContactEnquiryForm() {
     setHasError(false);
     try {
       await sendEnquiry(formData);
-      setStatus("Your enquiry has been sent to the EXSI team. We will get back to you soon.");
+      setStatus("Your enquiry has been sent to the EXSi team. We will get back to you soon.");
       setFormData({ name: "", email: "", interest: "Course enquiry", message: "" });
     } catch (error) {
       setHasError(true);

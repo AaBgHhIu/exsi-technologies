@@ -23,10 +23,10 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 bg-white border-b border-[#dde8f5]">
       <div className="wrap flex items-center justify-between min-h-[82px] gap-5">
         {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-3" aria-label="EXSI Technologies home">
+        <Link href="/" className="flex items-center gap-3" aria-label="EXSi Technologies home">
           <Image
             src="/images/logo.svg"
-            alt="EXSI Technologies"
+            alt="EXSi Technologies"
             width={166}
             height={52}
             priority

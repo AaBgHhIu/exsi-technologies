@@ -37,7 +37,7 @@ export default function AboutPage() {
               Engineering capability built through learning, practice, and collaboration.
             </h2>
             <p className="text-slate-600 text-sm sm:text-base leading-relaxed mb-4">
-              EXSI Technologies is an emerging technology organisation driven by a passion for engineering, knowledge sharing and innovation.
+              EXSi Technologies is an emerging technology organisation driven by a passion for engineering, knowledge sharing and innovation.
             </p>
             <p className="text-slate-600 text-sm sm:text-base leading-relaxed mb-4">
               We believe that technological advancement begins with strong fundamentals, practical knowledge and the ability to turn ideas into meaningful solutions.
@@ -93,7 +93,7 @@ export default function AboutPage() {
               Learning, experimentation and practical outcomes.
             </h2>
             <p className="text-[#5b6e86] text-sm leading-relaxed mb-4">
-              At EXSI, we believe knowledge becomes more valuable when it is shared and applied.
+              At EXSi, we believe knowledge becomes more valuable when it is shared and applied.
             </p>
             <p className="text-[#5b6e86] text-sm leading-relaxed mb-4">
               We strive to create an environment where individuals can learn, experiment, develop their capabilities and transform their ideas into practical outcomes.

@@ -39,7 +39,7 @@ export function Testimonials() {
             Your learning experience matters to us.
           </h2>
           <p className="text-[#5b6e86] text-[1.05rem] mt-4">
-            We believe in continuous improvement through learner feedback. Stay connected for updates and experiences from the EXSI learning community.
+            We believe in continuous improvement through learner feedback. Stay connected for updates and experiences from the EXSi learning community.
           </p>
         </div>
 
@@ -47,7 +47,7 @@ export function Testimonials() {
           <div className="p-6 sm:p-8 rounded-[16px] bg-[#f5f9ff] border border-[#dde8f5] shadow-sm">
             <h3 className="text-[#0b1f45] font-semibold text-lg mb-1">Share your feedback</h3>
             <p className="text-[#5b6e86] text-sm mb-6">
-              Feedback is sent privately to the EXSI team and is not published on the website.
+              Feedback is sent privately to the EXSi team and is not published on the website.
             </p>
 
             {submitted ? (
@@ -56,7 +56,7 @@ export function Testimonials() {
                 <p className="text-[#0b1f45] font-semibold">Thank you for your feedback!</p>
                 <p className="text-sm text-[#5b6e86]">
                   {submitted === "shared"
-                    ? "Your feedback was submitted privately to the EXSI team."
+                    ? "Your feedback was submitted privately to the EXSi team."
                     : "Your feedback is saved in this browser. Shared admin access requires feedback storage configuration."}
                 </p>
               </div>
@@ -119,7 +119,7 @@ export function Testimonials() {
                   <textarea
                     required
                     rows={3}
-                    placeholder="Tell us about your experience with EXSI…"
+                    placeholder="Tell us about your experience with EXSi…"
                     value={form.quote}
                     onChange={(e) => setForm({ ...form, quote: e.target.value })}
                     className="w-full p-[11px_14px] border-[1.5px] border-[#cfdef2] rounded-[12px] bg-white text-[#0b1f45] text-sm min-h-[90px] focus:border-[#0e6fd0] focus:outline-none focus:ring-4 focus:ring-[#0e6fd0]/15 resize-none"

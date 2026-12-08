@@ -248,7 +248,7 @@ export const courses: Course[] = [
           "You will also have project work and technical documentation that can help demonstrate your learning and practical exposure in your academic portfolio or GitHub profile.",
       },
       {
-        title: "Start Your RTL Design Journey with EXSI Technologies",
+        title: "Start Your RTL Design Journey with EXSi Technologies",
         paragraphs: [
           "Build a strong foundation in digital hardware design, develop practical RTL skills, and take your first steps towards understanding how real-world digital systems are engineered.",
         ],

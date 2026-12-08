@@ -111,7 +111,7 @@ export default function CoursesPage() {
           <div>
             <strong className="block font-semibold">Programme enquiries:</strong>
             <span className="text-xs sm:text-sm">
-              Contact the EXSI team to confirm current availability, schedule, and fee.
+              Contact the EXSi team to confirm current availability, schedule, and fee.
             </span>
           </div>
           <Link

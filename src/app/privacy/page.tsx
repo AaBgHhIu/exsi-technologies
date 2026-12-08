@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getEmailComposeUrl, siteConfig } from "@/config/site";
+import { getEmailLink, siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -25,7 +25,7 @@ export default function PrivacyPage() {
         <section className="bg-[#f8fafc] rounded-2xl p-6 border border-[#e2e8f0]">
           <h2 className="text-base font-bold text-[#071a33] mb-2">1. Information We Collect</h2>
           <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-            When you register for a course, submit feedback, or request a project quote, we collect the details you provide, such as your name, email address, phone number, college, year of study, and message. Current programme fees and payment options are confirmed during enquiry. If online checkout is enabled, Razorpay processes the payment; EXSI does not store payment card details. We do not sell personal data. Service providers may process information to support hosting, authentication, or payment where configured.
+            When you register for a course, submit feedback, or request a project quote, we collect the details you provide, such as your name, email address, phone number, college, year of study, and message. Current programme fees and payment options are confirmed during enquiry. If online checkout is enabled, Razorpay processes the payment; EXSi does not store payment card details. We do not sell personal data. Service providers may process information to support hosting, authentication, or payment where configured.
           </p>
         </section>
 
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
         <section className="bg-[#f8fafc] rounded-2xl p-6 border border-[#e2e8f0]">
           <h2 className="text-base font-bold text-[#071a33] mb-2">3. Data Security &amp; Row-Level Security</h2>
           <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-            Where Supabase is configured, student records are stored in PostgreSQL with Row-Level Security (RLS) policies so students can access only their own profile and registration data. In local or unconfigured environments, some demo data may be stored in the browser and will not sync between devices. Feedback is available only to EXSI administrators; shared storage requires the feedback database configuration to be applied.
+            Where Supabase is configured, student records are stored in PostgreSQL with Row-Level Security (RLS) policies so students can access only their own profile and registration data. In local or unconfigured environments, some demo data may be stored in the browser and will not sync between devices. Feedback is available only to EXSi administrators; shared storage requires the feedback database configuration to be applied.
           </p>
         </section>
 
@@ -48,9 +48,7 @@ export default function PrivacyPage() {
           <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
             If you have questions regarding your data or wish to update your records, please contact us at{" "}
             <a
-              href={getEmailComposeUrl("Privacy request for EXSi Technologies")}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={getEmailLink("Privacy request for EXSi Technologies")}
               className="text-[#0878d1] font-semibold hover:underline"
             >
               {siteConfig.email}

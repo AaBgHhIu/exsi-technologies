@@ -56,7 +56,7 @@ export default function RegisterPage() {
           <Link href="/" className="inline-block mb-3">
             <Image
               src="/images/logo.svg"
-              alt="EXSI Technologies"
+              alt="EXSi Technologies"
               width={160}
               height={50}
               priority

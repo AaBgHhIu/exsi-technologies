@@ -313,7 +313,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (process.env.NODE_ENV === "production") {
       setLoading(false);
-      throw new Error("Google sign-in is not configured. Please contact the EXSI team.");
+      throw new Error("Google sign-in is not configured. Please contact the EXSi team.");
     }
 
     // 2. No real Google configured — require explicit email to be passed

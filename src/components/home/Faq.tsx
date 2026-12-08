@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 const faqs = [
   {
-    q: "Who are EXSI courses designed for?",
+    q: "Who are EXSi courses designed for?",
     a: "Our courses are designed for college students in ECE, EEE, and CSE streams who want to build practical skills in digital hardware design, synthesizable Verilog HDL, and semiconductor fundamentals.",
   },
   {
@@ -15,7 +15,7 @@ const faqs = [
   },
   {
     q: "How do I pay the course fee?",
-    a: "Please contact the EXSI team to confirm the current programme fee and payment options. Enrolment details are shared during the enquiry process.",
+    a: "Please contact the EXSi team to confirm the current programme fee and payment options. Enrolment details are shared during the enquiry process.",
   },
   {
     q: "Will I get a certificate?",

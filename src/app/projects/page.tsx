@@ -46,7 +46,7 @@ export default function ProjectsPage() {
         budget: String(formData.get("budget") || ""),
         website: String(formData.get("website") || ""),
       });
-      setFormStatus("Your project enquiry has been sent to the EXSI team. We will get back to you soon.");
+      setFormStatus("Your project enquiry has been sent to the EXSi team. We will get back to you soon.");
       setSubmitted(true);
     } catch (error) {
       setSubmitError(true);

@@ -57,7 +57,7 @@ export default function LoginPage() {
           <Link href="/" className="inline-block mb-4">
             <Image
               src="/images/logo.svg"
-              alt="EXSI Technologies"
+              alt="EXSi Technologies"
               width={160}
               height={50}
               priority

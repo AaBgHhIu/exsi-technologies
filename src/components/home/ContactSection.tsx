@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { getEmailComposeUrl, siteConfig } from "@/config/site";
+import { getEmailLink, siteConfig } from "@/config/site";
 import { sendEnquiry } from "@/lib/enquiries";
 
 export function ContactSection() {
@@ -22,7 +22,7 @@ export function ContactSection() {
     setHasError(false);
     try {
       await sendEnquiry(formData);
-      setStatus("Your enquiry has been sent to the EXSI team. We will get back to you soon.");
+      setStatus("Your enquiry has been sent to the EXSi team. We will get back to you soon.");
       setFormData({ name: "", email: "", interest: "Course enquiry", message: "" });
     } catch (error) {
       setHasError(true);
@@ -41,7 +41,7 @@ export function ContactSection() {
             Let&apos;s start a conversation.
           </h2>
           <p className="text-[#5b6e86] text-[1.05rem] mt-4">
-            For course enquiries, collaborations, workshops or engineering discussions, contact the EXSI team.
+            For course enquiries, collaborations, workshops or engineering discussions, contact the EXSi team.
           </p>
         </div>
 
@@ -54,7 +54,7 @@ export function ContactSection() {
             }}
           >
             <h3 className="text-xl sm:text-2xl font-semibold text-white">
-              Contact EXSI
+              Contact EXSi
             </h3>
             <p className="text-[#e0edff] text-[0.95rem] leading-relaxed mt-3 mb-6">
               We would be glad to hear from students, institutions, engineers and potential collaborators.
@@ -66,9 +66,7 @@ export function ContactSection() {
                   ✉
                 </b>
                 <a
-                  href={getEmailComposeUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={getEmailLink()}
                   className="hover:underline text-white font-medium"
                 >
                   {siteConfig.email}

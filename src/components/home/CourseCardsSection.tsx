@@ -69,7 +69,7 @@ export function CourseCardsSection() {
         </div>
 
         <div className="mt-8 p-4 sm:p-[16px_20px] rounded-[14px] bg-[#e8f4fd] text-[#1f4a7a] text-[0.92rem]">
-          <strong>Programme enquiries:</strong> Contact the EXSI team to confirm current availability, schedule, and fee.
+          <strong>Programme enquiries:</strong> Contact the EXSi team to confirm current availability, schedule, and fee.
         </div>
       </div>
     </section>

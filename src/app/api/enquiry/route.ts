@@ -15,23 +15,28 @@ function escapeHtml(value: string) {
 }
 
 export async function POST(request: Request) {
-  let payload: Record<string, unknown>;
+  let payload: unknown;
   try {
     payload = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  if (typeof payload.website === "string" && payload.website.trim()) {
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+  const body = payload as Record<string, unknown>;
+
+  if (typeof body.website === "string" && body.website.trim()) {
     return NextResponse.json({ success: true }, { status: 201 });
   }
 
-  const name = typeof payload.name === "string" ? payload.name.trim() : "";
-  const email = typeof payload.email === "string" ? payload.email.trim() : "";
-  const interest = typeof payload.interest === "string" ? payload.interest.trim() : "";
-  const message = typeof payload.message === "string" ? payload.message.trim() : "";
-  const phone = typeof payload.phone === "string" ? payload.phone.trim() : "";
-  const budget = typeof payload.budget === "string" ? payload.budget.trim() : "";
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const email = typeof body.email === "string" ? body.email.trim() : "";
+  const interest = typeof body.interest === "string" ? body.interest.trim() : "";
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const budget = typeof body.budget === "string" ? body.budget.trim() : "";
 
   if (
     !name ||
@@ -82,7 +87,7 @@ export async function POST(request: Request) {
     const result = await sendEmail({
       to: process.env.ADMIN_NOTIFICATION_EMAIL!.trim(),
       replyTo: email,
-      subject: `EXSI website enquiry [${reference}]: ${subjectInterest}`,
+      subject: `EXSi website enquiry [${reference}]: ${subjectInterest}`,
       html: `<div style="max-width:640px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#14243a;line-height:1.6">
         <div style="padding:20px 0;border-bottom:1px solid #dce5ef">
           <img src="${logoUrl}" alt="EXSi Technologies" width="180" style="display:block;width:180px;height:auto" />

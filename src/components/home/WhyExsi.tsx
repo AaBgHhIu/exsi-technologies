@@ -5,12 +5,12 @@ export function WhyExsi() {
     <section id="about" className="py-14 sm:py-16 md:py-20 bg-white scroll-mt-20">
       <div className="wrap">
         <div className="max-w-4xl mb-12">
-          <span className="kicker">About EXSI</span>
+          <span className="kicker">About EXSi</span>
           <h2 className="text-[#0b1f45] mb-5 font-semibold leading-tight max-w-3xl">
             Building engineering capabilities. Creating meaningful solutions. Shaping the future of technology.
           </h2>
           <p className="text-[#5b6e86] text-[0.98rem] leading-relaxed mb-4 max-w-3xl">
-            EXSI Technologies is an emerging technology organisation driven by a passion for engineering, knowledge sharing and innovation.
+            EXSi Technologies is an emerging technology organisation driven by a passion for engineering, knowledge sharing and innovation.
           </p>
           <p className="text-[#5b6e86] text-[0.98rem] leading-relaxed max-w-3xl">
             We believe that technological advancement begins with strong fundamentals, practical knowledge and the ability to turn ideas into meaningful solutions. Our journey begins with empowering aspiring engineers through quality technical education, hands-on learning and dedicated mentorship.
@@ -23,7 +23,7 @@ export function WhyExsi() {
               <Lightbulb size={18} className="text-[#0e6fd0]" aria-hidden="true" /> Our Philosophy
             </h3>
             <p className="text-[#5b6e86] text-sm leading-relaxed mb-3">
-              At EXSI, we believe knowledge becomes more valuable when it is shared and applied.
+              At EXSi, we believe knowledge becomes more valuable when it is shared and applied.
             </p>
             <p className="text-[#5b6e86] text-sm leading-relaxed mb-3">
               We strive to create an environment where individuals can learn, experiment, develop their capabilities and transform their ideas into practical outcomes.

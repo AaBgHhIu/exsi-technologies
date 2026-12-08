@@ -54,7 +54,7 @@ export function Hero() {
               href="/#about"
               className="inline-flex items-center justify-center gap-2 rounded-full border border-white/50 px-[22px] py-3 text-[0.95rem] font-medium text-white transition-colors hover:border-white hover:bg-white/10"
             >
-              Discover EXSI
+              Discover EXSi
             </Link>
           </div>
 

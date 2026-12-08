@@ -222,7 +222,7 @@ export default function CourseDetailPage({ params }: { params: { slug: string } 
                 <span className="text-xs font-semibold uppercase text-[#0e6fd0]">Programme enquiry</span>
                 <h2 className="mt-2 text-xl font-semibold text-[#0b1f45]">Get current details</h2>
                 <p className="mt-2 text-sm leading-relaxed text-[#5b6e86]">
-                  Contact EXSI to confirm the current duration, schedule, and fee for this programme.
+                  Contact EXSi to confirm the current duration, schedule, and fee for this programme.
                 </p>
                 <Link href="/#contact" className="btn btn-primary mt-5 w-full">
                   Ask about this programme

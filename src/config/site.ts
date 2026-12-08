@@ -11,7 +11,7 @@ export const siteConfig = {
   shortName: "EXSi",
   tagline: "Excellence in Silicon",
   description:
-    "EXSI Technologies is an emerging engineering organisation focused on practical education, digital design, semiconductor technologies, and engineering innovation.",
+    "EXSi Technologies is an emerging engineering organisation focused on practical education, digital design, semiconductor technologies, and engineering innovation.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://exsitechnologies.com",
 
   // ── Contact ───────────────────────────────────────────────────────────────
@@ -62,14 +62,9 @@ export const siteConfig = {
   },
 };
 
-export function getEmailComposeUrl(subject = "Enquiry for EXSi Technologies") {
-  const query = new URLSearchParams({
-    view: "cm",
-    fs: "1",
-    to: siteConfig.email,
-    su: subject,
-  });
-  return `https://mail.google.com/mail/?${query.toString()}`;
+export function getEmailLink(subject = "Enquiry for EXSi Technologies") {
+  const query = new URLSearchParams({ subject });
+  return `mailto:${siteConfig.email}?${query.toString()}`;
 }
 
 export type SiteConfig = typeof siteConfig;

@@ -12,7 +12,7 @@ export function HowItWorks() {
       num: "02",
       icon: UserCheck,
       title: "Ask About a Programme",
-      desc: "Contact the EXSI team to confirm current availability, schedule, and enrolment details.",
+      desc: "Contact the EXSi team to confirm current availability, schedule, and enrolment details.",
     },
     {
       num: "03",
