@@ -135,7 +135,9 @@ export default function StudentActivities() {
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-[#9fe8ff]">
             <ClipboardList size={14} /> Student learning activities
           </div>
-          <h1 className="text-2xl font-bold sm:text-3xl">Learn, practise, and track your progress</h1>
+          <h1 className="text-2xl font-bold text-white sm:text-3xl">
+            Learn, practise, and track your progress
+          </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/75">
             Complete quizzes and block-matching challenges when they are released. Each activity
             allows one scored attempt, and the leaderboard shows first names only.
