@@ -17,7 +17,7 @@ export default function PrivacyPage() {
       >
         <div className="w-[min(900px,calc(100%-32px))] mx-auto">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-white">Privacy Policy</h1>
-          <p className="text-xs text-slate-300 mt-2">Last updated: November 2026</p>
+          <p className="text-xs text-slate-300 mt-2">Last updated: December 2026</p>
         </div>
       </section>
 
@@ -25,21 +25,21 @@ export default function PrivacyPage() {
         <section className="bg-[#f8fafc] rounded-2xl p-6 border border-[#e2e8f0]">
           <h2 className="text-base font-bold text-[#071a33] mb-2">1. Information We Collect</h2>
           <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-            When you register for a course, submit feedback, or request a project quote, we collect the details you provide, such as your name, email address, phone number, college, year of study, and message. Current programme fees and payment options are confirmed during enquiry. If online checkout is enabled, Razorpay processes the payment; EXSi does not store payment card details. We do not sell personal data. Service providers may process information to support hosting, authentication, or payment where configured.
+            When you register for a course, submit feedback, or request a project quote, we collect the details you provide, such as your name, email address, phone number, college, year of study, and message. Course payments are processed by Razorpay. Payment details such as card numbers, UPI PINs, and banking credentials are entered with Razorpay and are not collected by EXSi. We may receive payment status, transaction references, and payment method details needed to confirm enrolment and provide support.
           </p>
         </section>
 
         <section className="bg-[#f8fafc] rounded-2xl p-6 border border-[#e2e8f0]">
           <h2 className="text-base font-bold text-[#071a33] mb-2">2. How We Use Student Data</h2>
           <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-            Your details are used to process course registrations, communicate offline payment instructions, grant verified access to live Google Meet sessions, and issue course completion certificates. We never sell or share student data with third parties.
+            We use your details to manage course registration, verify payments, communicate about your course, provide access to learning sessions and materials, issue receipts or certificates, and respond to support requests. We do not sell personal information. We share only the information needed with service providers that support payment processing, authentication, hosting, and communication.
           </p>
         </section>
 
         <section className="bg-[#f8fafc] rounded-2xl p-6 border border-[#e2e8f0]">
-          <h2 className="text-base font-bold text-[#071a33] mb-2">3. Data Security &amp; Row-Level Security</h2>
+          <h2 className="text-base font-bold text-[#071a33] mb-2">3. Data Protection and Retention</h2>
           <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-            Where Supabase is configured, student records are stored in PostgreSQL with Row-Level Security (RLS) policies so students can access only their own profile and registration data. In local or unconfigured environments, some demo data may be stored in the browser and will not sync between devices. Feedback is available only to EXSi administrators; shared storage requires the feedback database configuration to be applied.
+            We use reasonable safeguards to protect personal information and limit access to people who need it to provide our services. We retain information for as long as needed to manage enrolment, provide support, and meet applicable legal and accounting obligations. You may contact us to request access to or correction of your personal information, subject to those obligations.
           </p>
         </section>
 

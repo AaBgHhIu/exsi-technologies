@@ -44,7 +44,7 @@ export const siteConfig = {
     ],
     legal: [
       { label: "Privacy Policy", href: "/privacy" },
-      { label: "Terms of Service", href: "/terms" },
+      { label: "Terms & Conditions", href: "/terms" },
       { label: "Refund Policy", href: "/refund" },
       { label: "Contact", href: "/contact" },
     ],

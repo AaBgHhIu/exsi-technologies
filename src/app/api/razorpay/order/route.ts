@@ -20,6 +20,12 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const enrollmentId = typeof body.enrollmentId === "string" ? body.enrollmentId : "";
+    if (body.termsAccepted !== true) {
+      return NextResponse.json(
+        { error: "Please agree to the Terms & Conditions before starting checkout." },
+        { status: 400 }
+      );
+    }
     if (!enrollmentId) {
       return NextResponse.json({ error: "An enrollment ID is required." }, { status: 400 });
     }

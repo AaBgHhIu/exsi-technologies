@@ -29,6 +29,7 @@ export interface RazorpayPaymentParams {
   courseTitle: string;
   courseSlug: string;
   fee: string;
+  termsAccepted: boolean;
   studentName: string;
   studentEmail: string;
   studentPhone?: string;
@@ -85,7 +86,10 @@ export async function initiateRazorpayPayment(
     const res = await fetch("/api/razorpay/order", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ enrollmentId: params.enrollmentId }),
+      body: JSON.stringify({
+        enrollmentId: params.enrollmentId,
+        termsAccepted: params.termsAccepted,
+      }),
     });
 
     orderData = await res.json();

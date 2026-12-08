@@ -37,6 +37,7 @@ export default function CourseRegisterSection({
 }: CourseRegisterSectionProps) {
   const { user, enrollments, registerCourse, isRegistered, refreshEnrollments, signInWithGoogle } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -104,6 +105,11 @@ export default function CourseRegisterSection({
 
   // ONLINE PAYMENT VIA RAZORPAY & AUTO-APPROVAL
   async function handlePaymentAndRegistration() {
+    if (!acceptedTerms) {
+      setStatus("error");
+      setErrorMessage("Please read and agree to the Terms & Conditions before continuing to payment.");
+      return;
+    }
     if (!validateForm()) return;
     if (!user) {
       setStatus("error");
@@ -138,6 +144,7 @@ export default function CourseRegisterSection({
         courseTitle,
         courseSlug,
         fee,
+        termsAccepted: true,
         studentName: formData.fullName.trim(),
         studentEmail: formData.email.trim(),
         studentPhone: formData.phone.trim(),
@@ -440,6 +447,27 @@ export default function CourseRegisterSection({
                   </select>
                 </div>
               </div>
+
+              <label className="flex items-start gap-3 rounded-xl border border-[#dde8f5] bg-[#f8fbfe] p-4 text-sm leading-relaxed text-[#425873]">
+                <input
+                  type="checkbox"
+                  required
+                  checked={acceptedTerms}
+                  onChange={(event) => setAcceptedTerms(event.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0 accent-[#0e6fd0]"
+                />
+                <span>
+                  I have read and agree to the{" "}
+                  <Link
+                    href="/terms"
+                    target="_blank"
+                    className="font-semibold text-[#0e6fd0] underline underline-offset-2"
+                  >
+                    Terms &amp; Conditions
+                  </Link>
+                  .
+                </span>
+              </label>
 
               {/* PAYMENT ACTION */}
               <div className="pt-3 border-t border-[#dde8f5] space-y-3">
