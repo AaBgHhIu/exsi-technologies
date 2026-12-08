@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "@xyflow/react/dist/style.css";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
 import Navbar from "@/components/layout/Navbar";

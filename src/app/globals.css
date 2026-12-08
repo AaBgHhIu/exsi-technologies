@@ -124,4 +124,23 @@
     border-color: var(--blue);
     background-color: var(--sky);
   }
+
+  .diagram-editor-flow .react-flow__controls {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(5, 27, 75, 0.08);
+  }
+
+  .diagram-editor-flow .react-flow__controls-button {
+    width: 30px;
+    height: 30px;
+    border-bottom-color: var(--line);
+    background: #ffffff;
+    fill: #425873;
+  }
+
+  .diagram-editor-flow .react-flow__controls-button:hover {
+    background: var(--sky);
+  }
 }

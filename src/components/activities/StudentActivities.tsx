@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Award, Boxes, CheckCircle2, ClipboardList, LockKeyhole, Trophy } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import BlockSortingActivity from "@/components/activities/BlockSortingActivity";
+import DiagramActivitiesSection from "@/components/activities/DiagramActivitiesSection";
 
 interface ActivityQuestion {
   id: string;
@@ -31,7 +32,7 @@ interface Activity {
   description: string;
   day_number: number;
   status: "draft" | "open" | "closed";
-  activity_type: "quiz" | "debug" | "block_sort";
+  activity_type: "quiz" | "debug" | "block_sort" | "diagram";
   questions: ActivityQuestion[];
   attempt: { score: number; total_points: number; submitted_at: string } | null;
   leaderboard: LeaderboardEntry[];
@@ -127,6 +128,7 @@ export default function StudentActivities() {
   }
 
   const approvedCourses = enrollments.filter((item) => item.status === "approved");
+  const quizActivities = activities.filter((activity) => activity.activity_type !== "diagram");
 
   return (
     <main className="min-h-[70vh] bg-[#f5f9ff] py-10 sm:py-14">
@@ -139,8 +141,8 @@ export default function StudentActivities() {
             Learn, practise, and track your progress
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/75">
-            Complete quizzes and block-matching challenges when they are released. Each activity
-            allows one scored attempt, and the leaderboard shows first names only.
+            Complete quizzes, block-matching challenges, and interactive diagrams when they are
+            released. The leaderboard shows first names only.
           </p>
         </header>
 
@@ -154,21 +156,23 @@ export default function StudentActivities() {
           <StudentOverallDashboard leaderboards={overallLeaderboards} />
         )}
 
+        {approvedCourses.length > 0 && <DiagramActivitiesSection />}
+
         {loading ? (
           <div className="rounded-2xl border border-[#dde8f5] bg-white p-8 text-center text-sm text-[#5b6e86]">
             Loading activities...
           </div>
-        ) : activities.length === 0 ? (
+        ) : quizActivities.length === 0 ? (
           <div className="rounded-2xl border border-[#dde8f5] bg-white p-8 text-center">
             <LockKeyhole size={28} className="mx-auto mb-3 text-[#7b91aa]" />
-            <h2 className="font-semibold text-[#0b1f45]">No activities are available yet</h2>
+            <h2 className="font-semibold text-[#0b1f45]">No quizzes or block-matching activities are available yet</h2>
             <p className="mt-2 text-sm text-[#5b6e86]">
-              Your administrator has not released an activity. Check back when your class is ready.
+              Your administrator has not released one yet. Check back when your class is ready.
             </p>
           </div>
         ) : (
           <div className="space-y-6">
-            {activities.map((activity) => {
+            {quizActivities.map((activity) => {
               const isOpen = activity.status === "open";
               const currentRank = activity.currentUserRank;
               return (

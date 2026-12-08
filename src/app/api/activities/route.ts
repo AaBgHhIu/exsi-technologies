@@ -17,7 +17,16 @@ type ActivityRow = {
   description: string;
   day_number: number;
   status: "draft" | "open" | "closed";
-  activity_type: "quiz" | "debug" | "block_sort";
+  activity_type: "quiz" | "debug" | "block_sort" | "diagram";
+};
+
+type ActivityQuestionRow = QuestionRow & { activity_id: string };
+type ActivityAttemptRow = {
+  activity_id: string;
+  user_id: string;
+  score: number;
+  total_points: number;
+  submitted_at: string;
 };
 
 async function getApprovedStudent() {
@@ -76,131 +85,142 @@ async function getApprovedStudent() {
   };
 }
 
-async function getLeaderboard(
+async function loadActivityQuestions(
   adminClient: NonNullable<ReturnType<typeof createAdminClient>>,
-  activityId: string,
-  currentUserId: string
+  activityIds: string[]
 ) {
-  const { data: attempts, error: attemptsError } = await adminClient
-    .from("activity_attempts")
-    .select("user_id,score,total_points,submitted_at")
-    .eq("activity_id", activityId)
-    .order("score", { ascending: false })
-    .order("submitted_at", { ascending: true })
-    .limit(1000);
-
-  if (attemptsError) {
-    throw new Error(`Could not load activity leaderboard: ${attemptsError.message}`);
+  const rows: ActivityQuestionRow[] = [];
+  for (let idOffset = 0; idOffset < activityIds.length; idOffset += 500) {
+    const activityIdBatch = activityIds.slice(idOffset, idOffset + 500);
+    let offset = 0;
+    while (true) {
+      const { data, error } = await adminClient
+        .from("activity_questions")
+        .select("id,activity_id,position,prompt,options,points")
+        .in("activity_id", activityIdBatch)
+        .order("activity_id")
+        .order("position")
+        .range(offset, offset + 999);
+      if (error) throw new Error(`Could not load activity questions: ${error.message}`);
+      rows.push(...((data || []) as ActivityQuestionRow[]));
+      if (!data || data.length < 1000) break;
+      offset += 1000;
+    }
   }
+  return rows;
+}
 
-  const userIds = Array.from(new Set((attempts || []).map((attempt) => attempt.user_id)));
+async function loadActivityAttempts(
+  adminClient: NonNullable<ReturnType<typeof createAdminClient>>,
+  activityIds: string[]
+) {
+  const rows: ActivityAttemptRow[] = [];
+  for (let idOffset = 0; idOffset < activityIds.length; idOffset += 500) {
+    const activityIdBatch = activityIds.slice(idOffset, idOffset + 500);
+    let offset = 0;
+    while (true) {
+      const { data, error } = await adminClient
+        .from("activity_attempts")
+        .select("activity_id,user_id,score,total_points,submitted_at")
+        .in("activity_id", activityIdBatch)
+        .order("activity_id")
+        .order("score", { ascending: false })
+        .order("submitted_at", { ascending: true })
+        .range(offset, offset + 999);
+      if (error) throw new Error(`Could not load activity attempts: ${error.message}`);
+      rows.push(...(data || []));
+      if (!data || data.length < 1000) break;
+      offset += 1000;
+    }
+  }
+  return rows;
+}
+
+async function loadProfileNames(
+  adminClient: NonNullable<ReturnType<typeof createAdminClient>>,
+  userIds: string[]
+) {
   const namesById = new Map<string, string>();
-  if (userIds.length) {
-    const { data: profiles, error: profilesError } = await adminClient
+  for (let offset = 0; offset < userIds.length; offset += 500) {
+    const { data, error } = await adminClient
       .from("profiles")
       .select("id,full_name")
-      .in("id", userIds);
-    if (profilesError) {
-      throw new Error(`Could not load leaderboard names: ${profilesError.message}`);
-    }
-    for (const profile of profiles || []) namesById.set(profile.id, profile.full_name);
+      .in("id", userIds.slice(offset, offset + 500));
+    if (error) throw new Error(`Could not load leaderboard names: ${error.message}`);
+    for (const profile of data || []) namesById.set(profile.id, profile.full_name);
   }
+  return namesById;
+}
 
-  const allEntries = attempts || [];
-  const leaderboard = allEntries.slice(0, 100).map((attempt) => {
-    const firstPlaceAtScore = allEntries.findIndex((entry) => entry.score === attempt.score);
+function getActivityLeaderboard(
+  attempts: ActivityAttemptRow[],
+  namesById: Map<string, string>,
+  currentUserId: string
+) {
+  const sortedAttempts = [...attempts].sort(
+    (left, right) =>
+      right.score - left.score || left.submitted_at.localeCompare(right.submitted_at)
+  );
+  const rankByScore = new Map<number, number>();
+  sortedAttempts.forEach((attempt, index) => {
+    if (!rankByScore.has(attempt.score)) rankByScore.set(attempt.score, index + 1);
+  });
+  const leaderboard = sortedAttempts.slice(0, 100).map((attempt) => {
+    const fullName = namesById.get(attempt.user_id) || "Student";
     return {
-      rank: firstPlaceAtScore + 1,
-      displayName: (namesById.get(attempt.user_id) || "Student").trim().split(/\s+/)[0],
+      rank: rankByScore.get(attempt.score) || 0,
+      displayName: fullName.trim().split(/\s+/)[0] || "Student",
       score: attempt.score,
       totalPoints: attempt.total_points,
       submittedAt: attempt.submitted_at,
       isCurrentUser: attempt.user_id === currentUserId,
     };
   });
-  const currentUserAttempt = allEntries.find((attempt) => attempt.user_id === currentUserId);
-  const currentUserRank = currentUserAttempt
-    ? allEntries.findIndex((attempt) => attempt.score === currentUserAttempt.score) + 1
-    : null;
+  const currentUserAttempt = sortedAttempts.find((attempt) => attempt.user_id === currentUserId);
+  const currentUserRank = currentUserAttempt ? rankByScore.get(currentUserAttempt.score) || null : null;
 
   return { entries: leaderboard, currentUserRank };
 }
 
-async function getOverallLeaderboard(
-  adminClient: NonNullable<ReturnType<typeof createAdminClient>>,
+function getOverallLeaderboard(
   activityIds: string[],
+  questionsByActivityId: Map<string, ActivityQuestionRow[]>,
+  attemptsByActivityId: Map<string, ActivityAttemptRow[]>,
+  namesById: Map<string, string>,
   currentUserId: string
 ) {
-  if (!activityIds.length) {
-    return {
-      totalPoints: 0,
-      studentScore: 0,
-      studentRank: null,
-      studentActivitiesCompleted: 0,
-      studentPercentage: 0,
-      entries: [],
-    };
+  let totalPoints = 0;
+  for (const activityId of activityIds) {
+    for (const question of questionsByActivityId.get(activityId) || []) {
+      totalPoints += question.points;
+    }
   }
 
-  const { data: questions, error: questionsError } = await adminClient
-    .from("activity_questions")
-    .select("activity_id,points")
-    .in("activity_id", activityIds);
-  if (questionsError) throw new Error(`Could not load overall activity points: ${questionsError.message}`);
-
-  const totalPoints = (questions || []).reduce((total, question) => total + question.points, 0);
-  if (!totalPoints) {
-    return {
-      totalPoints: 0,
-      studentScore: 0,
-      studentRank: null,
-      studentActivitiesCompleted: 0,
-      studentPercentage: 0,
-      entries: [],
-    };
-  }
-
-  const attempts = [];
-  let start = 0;
-  const pageSize = 1000;
-  while (true) {
-    const { data, error } = await adminClient
-      .from("activity_attempts")
-      .select("user_id,activity_id,score,submitted_at")
-      .in("activity_id", activityIds)
-      .range(start, start + pageSize - 1);
-    if (error) throw new Error(`Could not load overall activity results: ${error.message}`);
-    attempts.push(...(data || []));
-    if (!data || data.length < pageSize) break;
-    start += pageSize;
-  }
-
-  const userIds = Array.from(new Set(attempts.map((attempt) => attempt.user_id)));
-  const namesById = new Map<string, string>();
-  const profilePageSize = 500;
-  for (let offset = 0; offset < userIds.length; offset += profilePageSize) {
-    const { data: profiles, error } = await adminClient
-      .from("profiles")
-      .select("id,full_name")
-      .in("id", userIds.slice(offset, offset + profilePageSize));
-    if (error) throw new Error(`Could not load overall leaderboard names: ${error.message}`);
-    for (const profile of profiles || []) namesById.set(profile.id, profile.full_name);
-  }
+  if (!totalPoints) return {
+    totalPoints: 0,
+    studentScore: 0,
+    studentRank: null,
+    studentActivitiesCompleted: 0,
+    studentPercentage: 0,
+    entries: [],
+  };
 
   const totalsByUser = new Map<
     string,
     { score: number; activitiesCompleted: number; submittedAt: string }
   >();
-  for (const attempt of attempts) {
-    const current = totalsByUser.get(attempt.user_id) || {
-      score: 0,
-      activitiesCompleted: 0,
-      submittedAt: attempt.submitted_at,
-    };
-    current.score += attempt.score;
-    current.activitiesCompleted += 1;
-    if (attempt.submitted_at > current.submittedAt) current.submittedAt = attempt.submitted_at;
-    totalsByUser.set(attempt.user_id, current);
+  for (const activityId of activityIds) {
+    for (const attempt of attemptsByActivityId.get(activityId) || []) {
+      const current = totalsByUser.get(attempt.user_id) || {
+        score: 0,
+        activitiesCompleted: 0,
+        submittedAt: attempt.submitted_at,
+      };
+      current.score += attempt.score;
+      current.activitiesCompleted += 1;
+      if (attempt.submitted_at > current.submittedAt) current.submittedAt = attempt.submitted_at;
+      totalsByUser.set(attempt.user_id, current);
+    }
   }
 
   const ranked = Array.from(totalsByUser.entries())
@@ -258,32 +278,33 @@ export async function GET() {
     }
 
     const activityIds = Array.from(new Set((assignments || []).map((assignment) => assignment.activity_id)));
-    let activities: ActivityRow[] = [];
-    if (activityIds.length) {
-      const { data, error: activitiesError } = await result.adminClient
-        .from("course_activities")
-        .select("id,slug,title,description,day_number,status,activity_type")
-        .in("id", activityIds)
-        .order("day_number", { ascending: true });
-      if (activitiesError) {
-        console.error("Could not load course activities:", activitiesError.message);
-        return NextResponse.json(
-          { error: "Could not load activities. The activities database migration may not be applied yet." },
-          { status: 500 }
-        );
-      }
-      activities = (data || []) as ActivityRow[];
-    }
-
-    const { data: enrolledCourses, error: enrolledCoursesError } = await result.adminClient
-      .from("courses")
-      .select("id,title")
-      .in("id", result.courseIds)
-      .order("title");
+    const [{ data: enrolledCourses, error: enrolledCoursesError }, { data: courseActivities, error: activitiesError }] =
+      await Promise.all([
+        result.adminClient
+          .from("courses")
+          .select("id,title")
+          .in("id", result.courseIds)
+          .order("title"),
+        activityIds.length
+          ? result.adminClient
+              .from("course_activities")
+              .select("id,slug,title,description,day_number,status,activity_type")
+              .in("id", activityIds)
+              .order("day_number", { ascending: true })
+          : Promise.resolve({ data: [], error: null }),
+      ]);
     if (enrolledCoursesError) {
       console.error("Could not load activity course names:", enrolledCoursesError.message);
       return NextResponse.json({ error: "Could not load course activities." }, { status: 500 });
     }
+    if (activitiesError) {
+      console.error("Could not load course activities:", activitiesError.message);
+      return NextResponse.json(
+        { error: "Could not load activities. The activities database migration may not be applied yet." },
+        { status: 500 }
+      );
+    }
+    const activities = (courseActivities || []) as ActivityRow[];
     const courseNames = new Map((enrolledCourses || []).map((course) => [course.id, course.title]));
     const coursesByActivityId = new Map<string, string[]>();
     for (const assignment of assignments || []) {
@@ -294,63 +315,87 @@ export async function GET() {
       coursesByActivityId.set(assignment.activity_id, assigned);
     }
 
-    const responseActivities = [];
-    for (const activity of activities) {
-      const { data: attempt, error: attemptError } = await result.adminClient
-        .from("activity_attempts")
-        .select("score,total_points,submitted_at")
-        .eq("activity_id", activity.id)
-        .eq("user_id", result.user.id)
-        .maybeSingle();
-      if (attemptError) throw new Error(`Could not load your quiz result: ${attemptError.message}`);
+    const activityById = new Map(activities.map((activity) => [activity.id, activity]));
+    const scoredActivityIds = activities
+      .filter(
+        (activity) =>
+          activity.status !== "draft" &&
+          (activity.activity_type === "quiz" || activity.activity_type === "block_sort")
+      )
+      .map((activity) => activity.id);
+    const [questionRows, attemptRows] = await Promise.all([
+      loadActivityQuestions(result.adminClient, scoredActivityIds),
+      loadActivityAttempts(result.adminClient, activityIds),
+    ]);
 
+    const questionsByActivityId = new Map<string, ActivityQuestionRow[]>();
+    for (const question of questionRows) {
+      const current = questionsByActivityId.get(question.activity_id) || [];
+      current.push(question);
+      questionsByActivityId.set(question.activity_id, current);
+    }
+
+    const attemptsByActivityId = new Map<string, ActivityAttemptRow[]>();
+    for (const attempt of attemptRows) {
+      const current = attemptsByActivityId.get(attempt.activity_id) || [];
+      current.push(attempt);
+      attemptsByActivityId.set(attempt.activity_id, current);
+    }
+    const userIds = Array.from(new Set(attemptRows.map((attempt) => attempt.user_id)));
+    const namesById = await loadProfileNames(result.adminClient, userIds);
+
+    const responseActivities = activities.map((activity) => {
+      const activityAttempts = attemptsByActivityId.get(activity.id) || [];
+      const currentAttempt = activityAttempts.find((attempt) => attempt.user_id === result.user.id);
       const leaderboard =
-        activity.status === "open" || attempt
-          ? await getLeaderboard(result.adminClient, activity.id, result.user.id)
+        activity.status === "open" || currentAttempt
+          ? getActivityLeaderboard(activityAttempts, namesById, result.user.id)
           : { entries: [], currentUserRank: null };
+      const questions =
+        activity.status === "open" && !currentAttempt
+          ? (questionsByActivityId.get(activity.id) || []).map(({ activity_id, ...question }) => question)
+          : [];
 
-      let questions: QuestionRow[] = [];
-      if (activity.status === "open" && !attempt) {
-        const { data, error: questionsError } = await result.adminClient
-          .from("activity_questions")
-          .select("id,position,prompt,options,points")
-          .eq("activity_id", activity.id)
-          .order("position", { ascending: true });
-        if (questionsError) throw new Error(`Could not load quiz questions: ${questionsError.message}`);
-        questions = (data || []) as QuestionRow[];
-      }
-
-      responseActivities.push({
+      return {
         ...activity,
         courses: coursesByActivityId.get(activity.id) || [],
         questions,
-        attempt: attempt || null,
+        attempt: currentAttempt
+          ? {
+              score: currentAttempt.score,
+              total_points: currentAttempt.total_points,
+              submitted_at: currentAttempt.submitted_at,
+            }
+          : null,
         leaderboard: leaderboard.entries,
         currentUserRank: leaderboard.currentUserRank,
-      });
-    }
+      };
+    });
 
-    const activityById = new Map(activities.map((activity) => [activity.id, activity]));
-    const overallLeaderboards = await Promise.all(
-      (enrolledCourses || []).map(async (course) => {
-        const courseActivityIds = (assignments || [])
-          .filter((assignment) => assignment.course_id === course.id)
-          .map((assignment) => activityById.get(assignment.activity_id))
-          .filter(
-            (activity): activity is ActivityRow =>
-              activity !== undefined &&
-              activity.status !== "draft" &&
-              (activity.activity_type === "quiz" || activity.activity_type === "block_sort")
-          )
-          .map((activity) => activity.id);
+    const overallLeaderboards = (enrolledCourses || []).map((course) => {
+      const courseActivityIds = (assignments || [])
+        .filter((assignment) => assignment.course_id === course.id)
+        .map((assignment) => activityById.get(assignment.activity_id))
+        .filter(
+          (activity): activity is ActivityRow =>
+            activity !== undefined &&
+            activity.status !== "draft" &&
+            (activity.activity_type === "quiz" || activity.activity_type === "block_sort")
+        )
+        .map((activity) => activity.id);
 
-        return {
-          courseId: course.id,
-          courseTitle: course.title,
-          ...(await getOverallLeaderboard(result.adminClient, courseActivityIds, result.user.id)),
-        };
-      })
-    );
+      return {
+        courseId: course.id,
+        courseTitle: course.title,
+        ...getOverallLeaderboard(
+          courseActivityIds,
+          questionsByActivityId,
+          attemptsByActivityId,
+          namesById,
+          result.user.id
+        ),
+      };
+    });
 
     return NextResponse.json({ activities: responseActivities, overallLeaderboards });
   } catch (error: unknown) {

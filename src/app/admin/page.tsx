@@ -18,6 +18,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { FeedbackRecord, getFeedback } from "@/lib/feedback";
 import ActivityReleasePanel from "@/components/admin/ActivityReleasePanel";
+import DiagramActivitiesPanel from "@/components/admin/DiagramActivitiesPanel";
 import {
   getAllRegistrations,
   updateRegistrationStatus,
@@ -232,6 +233,7 @@ export default function AdminPage() {
         )}
 
         <ActivityReleasePanel />
+        <DiagramActivitiesPanel />
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
