@@ -44,9 +44,9 @@ export default function TermsPage() {
         </section>
 
         <section className="bg-[#f8fafc] rounded-2xl p-6 border border-[#e2e8f0]">
-          <h2 className="text-base font-bold text-[#071a33] mb-2">4. Refunds and Governing Law</h2>
+          <h2 className="text-base font-bold text-[#071a33] mb-2">4. Refunds</h2>
           <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-            Refund eligibility and cancellation terms are described in our Refund Policy. These terms are governed by the laws of India. Any legal disputes shall be subject to the jurisdiction of courts in {siteConfig.state}, India.
+            Refund eligibility and cancellation terms are described in our Refund Policy.
           </p>
         </section>
       </div>
