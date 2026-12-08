@@ -32,7 +32,7 @@ export default function RefundPage() {
         <section className="bg-[#f8fafc] rounded-2xl p-6 border border-[#e2e8f0]">
           <h2 className="text-base font-bold text-[#071a33] mb-2">2. Cancellation Prior to Batch Start</h2>
           <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-            If an enrolled student requests cancellation at least 48 hours before the first scheduled live lecture, the fee paid is eligible for a full refund. Once approved, EXSi will initiate the refund through Razorpay to the original payment method. Refund processing is generally completed within 5–7 business days; the time for the credit to appear may depend on the bank or payment provider.
+            If an enrolled student requests cancellation before the first scheduled live lecture, the fee paid is eligible for a full refund. Once approved, EXSi will initiate the refund through Razorpay to the original payment method. Refund processing is generally completed within 5–7 business days; the time for the credit to appear may depend on the bank or payment provider.
           </p>
         </section>
 
