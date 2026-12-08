@@ -38,10 +38,33 @@ interface Activity {
   currentUserRank: number | null;
 }
 
+interface OverallLeaderboardEntry {
+  rank: number;
+  displayName: string;
+  score: number;
+  totalPoints: number;
+  percentage: number;
+  activitiesCompleted: number;
+  submittedAt: string;
+  isCurrentUser: boolean;
+}
+
+interface CourseOverallLeaderboard {
+  courseId: string;
+  courseTitle: string;
+  totalPoints: number;
+  studentScore: number;
+  studentRank: number | null;
+  studentActivitiesCompleted: number;
+  studentPercentage: number;
+  entries: OverallLeaderboardEntry[];
+}
+
 export default function StudentActivities() {
   const router = useRouter();
   const { user, isAdmin, loading: authLoading, enrollments } = useAuth();
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [overallLeaderboards, setOverallLeaderboards] = useState<CourseOverallLeaderboard[]>([]);
   const [answers, setAnswers] = useState<Record<string, Record<string, number>>>({});
   const [loading, setLoading] = useState(true);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
@@ -55,6 +78,7 @@ export default function StudentActivities() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not load learning activities.");
       setActivities(result.activities);
+      setOverallLeaderboards(result.overallLeaderboards || []);
     } catch (loadError) {
       setError(
         loadError instanceof Error ? loadError.message : "Could not load learning activities."
@@ -122,6 +146,10 @@ export default function StudentActivities() {
           <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}
           </div>
+        )}
+
+        {!loading && overallLeaderboards.length > 0 && (
+          <StudentOverallDashboard leaderboards={overallLeaderboards} />
         )}
 
         {loading ? (
@@ -292,6 +320,110 @@ export default function StudentActivities() {
         )}
       </div>
     </main>
+  );
+}
+
+function StudentOverallDashboard({
+  leaderboards,
+}: {
+  leaderboards: CourseOverallLeaderboard[];
+}) {
+  const [selectedCourseId, setSelectedCourseId] = useState(leaderboards[0]?.courseId || "");
+  const selectedLeaderboard =
+    leaderboards.find((leaderboard) => leaderboard.courseId === selectedCourseId) || leaderboards[0];
+
+  if (!selectedLeaderboard) return null;
+
+  return (
+    <section className="mb-6 rounded-[24px] border border-[#dde8f5] bg-white p-5 shadow-sm sm:p-7">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#e8f4fd] px-3 py-1 text-xs font-semibold text-[#0e6fd0]">
+            <Trophy size={14} /> Course progress
+          </div>
+          <h2 className="text-xl font-bold text-[#0b1f45]">Overall leaderboard</h2>
+          <p className="mt-1 text-sm leading-relaxed text-[#5b6e86]">
+            {selectedLeaderboard.courseTitle}: scores combine results across released activities. Student names are shortened for privacy.
+          </p>
+        </div>
+        {leaderboards.length > 1 && (
+          <label className="w-full text-xs font-semibold text-[#5b6e86] sm:max-w-xs">
+            Course
+            <select
+              value={selectedLeaderboard.courseId}
+              onChange={(event) => setSelectedCourseId(event.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-[#ccd9e8] bg-white px-3 py-2.5 text-sm font-medium text-[#0b1f45] outline-none focus:border-[#0e6fd0]"
+            >
+              {leaderboards.map((leaderboard) => (
+                <option key={leaderboard.courseId} value={leaderboard.courseId}>
+                  {leaderboard.courseTitle}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
+      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl bg-[#f5f9ff] p-4">
+          <p className="text-xs font-medium text-[#71839a]">Your rank</p>
+          <p className="mt-1 text-2xl font-bold text-[#0e6fd0]">
+            {selectedLeaderboard.studentRank ? `#${selectedLeaderboard.studentRank}` : "—"}
+          </p>
+        </div>
+        <div className="rounded-2xl bg-[#f5f9ff] p-4">
+          <p className="text-xs font-medium text-[#71839a]">Overall score</p>
+          <p className="mt-1 text-2xl font-bold text-[#0b1f45]">
+            {selectedLeaderboard.totalPoints
+              ? `${selectedLeaderboard.studentScore} / ${selectedLeaderboard.totalPoints}`
+              : "—"}
+          </p>
+          {selectedLeaderboard.totalPoints > 0 && (
+            <p className="mt-0.5 text-xs text-[#71839a]">{selectedLeaderboard.studentPercentage}%</p>
+          )}
+        </div>
+        <div className="rounded-2xl bg-[#f5f9ff] p-4">
+          <p className="text-xs font-medium text-[#71839a]">Activities completed</p>
+          <p className="mt-1 text-2xl font-bold text-[#0b1f45]">
+            {selectedLeaderboard.studentActivitiesCompleted}
+          </p>
+        </div>
+      </div>
+
+      {selectedLeaderboard.entries.length === 0 ? (
+        <p className="rounded-xl border border-[#edf2f8] bg-[#f8fbfe] p-4 text-sm text-[#71839a]">
+          {selectedLeaderboard.totalPoints > 0
+            ? "No scores have been submitted for this course yet."
+            : "Your administrator has not released any scored activities for this course yet."}
+        </p>
+      ) : (
+        <ol className="divide-y divide-[#edf2f8]">
+          {selectedLeaderboard.entries.map((entry) => (
+            <li
+              key={`${entry.rank}-${entry.displayName}-${entry.submittedAt}`}
+              className={`flex items-center justify-between gap-3 py-3 ${
+                entry.isCurrentUser ? "font-bold text-[#0e6fd0]" : "text-[#425873]"
+              }`}
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="w-8 shrink-0 text-xs text-[#71839a]">#{entry.rank}</span>
+                <span className="truncate">
+                  {entry.displayName}
+                  {entry.isCurrentUser ? " (you)" : ""}
+                </span>
+              </span>
+              <span className="shrink-0 text-right text-sm">
+                {entry.score}/{entry.totalPoints}
+                <span className="ml-1.5 text-xs text-[#71839a]">({entry.percentage}%)</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="mt-3 text-[11px] text-[#8a9bb0]">
+        Ties share the same rank. Showing the top 10 students.
+      </p>
+    </section>
   );
 }
 
