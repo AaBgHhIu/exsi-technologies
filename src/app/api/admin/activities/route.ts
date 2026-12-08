@@ -249,7 +249,11 @@ export async function GET() {
     const activityIdsByCourse = new Map<string, string[]>();
     for (const assignment of assignments || []) {
       const activity = activityById.get(assignment.activity_id);
-      if (!activity || activity.status === "draft" || activity.activity_type !== "quiz") continue;
+      if (
+        !activity ||
+        activity.status === "draft" ||
+        (activity.activity_type !== "quiz" && activity.activity_type !== "block_sort")
+      ) continue;
       const assigned = activityIdsByCourse.get(assignment.course_id) || [];
       assigned.push(assignment.activity_id);
       activityIdsByCourse.set(assignment.course_id, assigned);
@@ -294,12 +298,13 @@ export async function POST(request: Request) {
   const title = typeof payload.title === "string" ? payload.title.trim() : "";
   const description = typeof payload.description === "string" ? payload.description.trim() : "";
   const dayNumber = payload.dayNumber;
+  const activityType = payload.activityType === "block_sort" ? "block_sort" : payload.activityType === "quiz" ? "quiz" : "";
   const courseIds = Array.isArray(payload.courseIds)
     ? Array.from(new Set(payload.courseIds.filter((id): id is string => typeof id === "string")))
     : [];
   const questions: QuizQuestionInput[] = [];
 
-  if (Array.isArray(payload.questions)) {
+  if (activityType === "quiz" && Array.isArray(payload.questions)) {
     for (const item of payload.questions) {
       if (!isRecord(item) || !Array.isArray(item.options)) {
         return NextResponse.json({ error: "Each question must include valid options." }, { status: 400 });
@@ -334,6 +339,51 @@ export async function POST(request: Request) {
     }
   }
 
+  if (activityType === "block_sort" && Array.isArray(payload.blocks)) {
+    const blocks: { prompt: string; label: string; points: number }[] = [];
+    for (const item of payload.blocks) {
+      if (!isRecord(item)) {
+        return NextResponse.json({ error: "Each diagram block must include a description and label." }, { status: 400 });
+      }
+      const prompt = typeof item.prompt === "string" ? item.prompt.trim() : "";
+      const label = typeof item.label === "string" ? item.label.trim() : "";
+      const points = item.points;
+      if (
+        !prompt ||
+        prompt.length > 2000 ||
+        !label ||
+        label.length > 200 ||
+        !Number.isInteger(points) ||
+        (points as number) < 1 ||
+        (points as number) > 100
+      ) {
+        return NextResponse.json({ error: "A diagram block or its label is invalid." }, { status: 400 });
+      }
+      blocks.push({ prompt, label, points: points as number });
+    }
+
+    const labels = blocks.map((block) => block.label);
+    if (
+      blocks.length < 2 ||
+      blocks.length > 30 ||
+      new Set(labels.map((label) => label.toLocaleLowerCase())).size !== labels.length
+    ) {
+      return NextResponse.json(
+        { error: "A block activity needs 2 to 30 blocks with unique labels." },
+        { status: 400 }
+      );
+    }
+
+    for (const block of blocks) {
+      questions.push({
+        prompt: block.prompt,
+        options: labels,
+        correctOption: labels.indexOf(block.label),
+        points: block.points,
+      });
+    }
+  }
+
   if (
     !title ||
     title.length > 160 ||
@@ -341,12 +391,13 @@ export async function POST(request: Request) {
     !Number.isInteger(dayNumber) ||
     (dayNumber as number) < 1 ||
     (dayNumber as number) > 365 ||
+    !activityType ||
     courseIds.length !== 1 ||
     questions.length < 1 ||
-    questions.length > 100
+    questions.length > (activityType === "block_sort" ? 30 : 100)
   ) {
     return NextResponse.json(
-      { error: "Add a title, day, exactly one course, and one to 100 valid questions." },
+      { error: "Add a title, day, exactly one course, and valid questions or diagram blocks." },
       { status: 400 }
     );
   }
@@ -372,7 +423,7 @@ export async function POST(request: Request) {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "")
-        .slice(0, 60) || "quiz";
+        .slice(0, 60) || "activity";
     const { data: activity, error: activityError } = await result.adminClient
       .from("course_activities")
       .insert({
@@ -381,7 +432,7 @@ export async function POST(request: Request) {
         title,
         description,
         day_number: dayNumber,
-        activity_type: "quiz",
+        activity_type: activityType,
         status: "draft",
       })
       .select("id,slug,title,description,day_number,status,activity_type")
@@ -389,20 +440,20 @@ export async function POST(request: Request) {
 
     if (activityError || !activity) {
       console.error("Could not create learning activity:", activityError?.message);
-      return NextResponse.json({ error: "Could not create this quiz." }, { status: 500 });
+      return NextResponse.json({ error: "Could not create this activity." }, { status: 500 });
     }
 
     const { error: assignmentError } = await result.adminClient.from("activity_courses").insert(
       courseIds.map((courseId) => ({ activity_id: activity.id, course_id: courseId }))
     );
     if (assignmentError) {
-      console.error("Could not assign quiz to courses:", assignmentError.message);
+      console.error("Could not assign activity to its course:", assignmentError.message);
       const { error: cleanupError } = await result.adminClient
         .from("course_activities")
         .delete()
         .eq("id", activity.id);
-      if (cleanupError) console.error("Could not clean up incomplete quiz:", cleanupError.message);
-      return NextResponse.json({ error: "Could not assign this quiz to the selected courses." }, { status: 500 });
+      if (cleanupError) console.error("Could not clean up incomplete activity:", cleanupError.message);
+      return NextResponse.json({ error: "Could not assign this activity to the selected course." }, { status: 500 });
     }
 
     const { error: questionsError } = await result.adminClient.from("activity_questions").insert(
@@ -416,13 +467,13 @@ export async function POST(request: Request) {
       }))
     );
     if (questionsError) {
-      console.error("Could not save quiz questions:", questionsError.message);
+      console.error("Could not save activity questions:", questionsError.message);
       const { error: cleanupError } = await result.adminClient
         .from("course_activities")
         .delete()
         .eq("id", activity.id);
-      if (cleanupError) console.error("Could not clean up incomplete quiz:", cleanupError.message);
-      return NextResponse.json({ error: "Could not save the quiz questions." }, { status: 500 });
+      if (cleanupError) console.error("Could not clean up incomplete activity:", cleanupError.message);
+      return NextResponse.json({ error: "Could not save this activity's questions." }, { status: 500 });
     }
 
     return NextResponse.json({ activity }, { status: 201 });
@@ -431,7 +482,7 @@ export async function POST(request: Request) {
       "Could not create learning activity:",
       error instanceof Error ? error.message : "Unexpected error"
     );
-    return NextResponse.json({ error: "Could not create this quiz." }, { status: 500 });
+    return NextResponse.json({ error: "Could not create this activity." }, { status: 500 });
   }
 }
 
@@ -463,7 +514,7 @@ export async function PATCH(request: Request) {
         .eq("activity_id", activityId);
       if (questionsError) {
         console.error("Could not validate activity questions:", questionsError.message);
-        return NextResponse.json({ error: "Could not validate the quiz before opening it." }, { status: 500 });
+        return NextResponse.json({ error: "Could not validate this activity before opening it." }, { status: 500 });
       }
       if (!questions?.length) {
         return NextResponse.json(

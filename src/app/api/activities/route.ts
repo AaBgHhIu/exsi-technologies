@@ -246,7 +246,7 @@ export async function POST(request: Request) {
     if (activityError || !activity) {
       return NextResponse.json({ error: "Activity not found." }, { status: 404 });
     }
-    if (activity.activity_type !== "quiz") {
+    if (activity.activity_type !== "quiz" && activity.activity_type !== "block_sort") {
       return NextResponse.json({ error: "This activity type is not available yet." }, { status: 409 });
     }
     const { data: assignment, error: assignmentError } = await result.adminClient
@@ -282,6 +282,15 @@ export async function POST(request: Request) {
       )
     ) {
       return NextResponse.json({ error: "Answer every question before submitting." }, { status: 400 });
+    }
+    if (
+      activity.activity_type === "block_sort" &&
+      new Set(Object.values(answers)).size !== questions.length
+    ) {
+      return NextResponse.json(
+        { error: "Use each diagram label exactly once." },
+        { status: 400 }
+      );
     }
 
     let score = 0;

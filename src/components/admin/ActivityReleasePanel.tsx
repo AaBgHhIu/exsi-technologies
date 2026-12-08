@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import {
   CheckCircle2,
   ClipboardList,
+  Boxes,
   Download,
   LockKeyhole,
   Plus,
@@ -49,7 +50,7 @@ interface AdminActivity {
   description: string;
   day_number: number;
   status: "draft" | "open" | "closed";
-  activity_type: "quiz" | "debug";
+  activity_type: "quiz" | "debug" | "block_sort";
   courses: AdminCourse[];
   leaderboard: AdminLeaderboardEntry[];
 }
@@ -61,8 +62,20 @@ interface QuizQuestionDraft {
   points: number;
 }
 
+interface BlockDraft {
+  prompt: string;
+  label: string;
+  points: number;
+}
+
+type NewActivityType = "quiz" | "block_sort";
+
 function createQuestionDraft(): QuizQuestionDraft {
   return { prompt: "", options: ["", "", "", ""], correctOption: 0, points: 1 };
+}
+
+function createBlockDraft(): BlockDraft {
+  return { prompt: "", label: "", points: 1 };
 }
 
 function csvCell(value: string | number) {
@@ -92,9 +105,11 @@ export default function ActivityReleasePanel() {
   const [activeTab, setActiveTab] = useState<"activities" | "overall" | "add">("activities");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [activityType, setActivityType] = useState<NewActivityType>("quiz");
   const [dayNumber, setDayNumber] = useState("1");
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
   const [questions, setQuestions] = useState<QuizQuestionDraft[]>([createQuestionDraft()]);
+  const [blocks, setBlocks] = useState<BlockDraft[]>([createBlockDraft(), createBlockDraft()]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -131,7 +146,13 @@ export default function ActivityReleasePanel() {
     );
   }
 
-  async function createQuiz(event: FormEvent<HTMLFormElement>) {
+  function updateBlock(index: number, patch: Partial<BlockDraft>) {
+    setBlocks((current) =>
+      current.map((block, blockIndex) => (blockIndex === index ? { ...block, ...patch } : block))
+    );
+  }
+
+  async function createActivity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setCreating(true);
     setError("");
@@ -141,25 +162,28 @@ export default function ActivityReleasePanel() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          activityType,
           title,
           description,
           dayNumber: Number(dayNumber),
           courseIds: selectedCourseIds,
-          questions,
+          ...(activityType === "quiz" ? { questions } : { blocks }),
         }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not create this quiz.");
+      if (!response.ok) throw new Error(result.error || "Could not create this activity.");
       setTitle("");
       setDescription("");
       setDayNumber("1");
       setSelectedCourseIds([]);
       setQuestions([createQuestionDraft()]);
+      setBlocks([createBlockDraft(), createBlockDraft()]);
+      setActivityType("quiz");
       setActiveTab("activities");
       await loadActivities();
-      setNotice("Quiz created as a draft. Open it when it is ready for students.");
+      setNotice("Activity created as a draft. Open it when it is ready for students.");
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : "Could not create this quiz.");
+      setError(createError instanceof Error ? createError.message : "Could not create this activity.");
     } finally {
       setCreating(false);
     }
@@ -296,7 +320,7 @@ export default function ActivityReleasePanel() {
         <div>
           <h2 className="text-lg font-bold text-[#0b1f45]">Learning activities</h2>
           <p className="mt-1 text-sm text-[#5b6e86]">
-            Create a quiz for a selected course, then release it and review student results.
+            Create a quiz or block-matching activity for one course, then release it and review results.
           </p>
           <p className="mt-1 text-xs text-[#71839a]">
             Verilog debugging activities will be available after a separate isolated simulator service is connected.
@@ -341,11 +365,43 @@ export default function ActivityReleasePanel() {
       </div>
 
       {activeTab === "add" && (
-      <form id="activity-panel-add" role="tabpanel" aria-labelledby="activity-tab-add" onSubmit={createQuiz} className="mb-8 rounded-2xl border border-[#dde8f5] bg-[#f8fbfe] p-4 sm:p-6">
-        <h3 className="font-bold text-[#0b1f45]">Create quiz</h3>
+      <form id="activity-panel-add" role="tabpanel" aria-labelledby="activity-tab-add" onSubmit={createActivity} className="mb-8 rounded-2xl border border-[#dde8f5] bg-[#f8fbfe] p-4 sm:p-6">
+        <h3 className="font-bold text-[#0b1f45]">Create learning activity</h3>
         <p className="mt-1 text-sm text-[#5b6e86]">
-          New quizzes start locked as drafts. Student scores are calculated on the server.
+          Activities start as drafts. Student scores are calculated on the server.
         </p>
+
+        <fieldset className="mt-5">
+          <legend className="mb-2 text-sm font-semibold text-[#425873]">Activity format</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([
+              { id: "quiz", label: "Knowledge quiz", detail: "Choose the correct answer for each question.", icon: ClipboardList },
+              { id: "block_sort", label: "Block matching", detail: "Match each diagram block with its label.", icon: Boxes },
+            ] as const).map((option) => {
+              const Icon = option.icon;
+              const selected = activityType === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setActivityType(option.id)}
+                  className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+                    selected
+                      ? "border-[#0e6fd0] bg-[#f0f8ff] ring-1 ring-[#0e6fd0]"
+                      : "border-[#dde8f5] bg-white hover:border-[#b5d6f3]"
+                  }`}
+                >
+                  <Icon size={18} className={selected ? "mt-0.5 text-[#0e6fd0]" : "mt-0.5 text-[#71839a]"} />
+                  <span>
+                    <span className="block text-sm font-semibold text-[#0b1f45]">{option.label}</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-[#71839a]">{option.detail}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium text-[#425873]">
@@ -405,7 +461,9 @@ export default function ActivityReleasePanel() {
           )}
         </fieldset>
 
-        <div className="mt-6 space-y-4">
+        {activityType === "quiz" ? (
+        <div className="mt-6">
+        <div className="space-y-4">
           {questions.map((question, questionIndex) => (
             <fieldset key={questionIndex} className="rounded-xl border border-[#dde8f5] bg-white p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
@@ -529,9 +587,93 @@ export default function ActivityReleasePanel() {
             disabled={creating || courses.length === 0}
             className="inline-flex items-center justify-center rounded-full bg-[#0e6fd0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0a58a8] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {creating ? "Creating quiz..." : "Create quiz draft"}
+            {creating ? "Creating activity..." : "Create quiz draft"}
           </button>
         </div>
+        </div>
+        ) : (
+          <div className="mt-6 space-y-3">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h4 className="text-sm font-semibold text-[#0b1f45]">Diagram blocks and labels</h4>
+                <p className="mt-1 text-xs leading-relaxed text-[#71839a]">
+                  Describe what each block does and enter its matching label. Students will match shuffled labels to these blocks.
+                </p>
+              </div>
+              <span className="text-xs text-[#71839a]">{blocks.length} / 30 blocks</span>
+            </div>
+            {blocks.map((block, blockIndex) => (
+              <fieldset key={blockIndex} className="rounded-xl border border-[#dde8f5] bg-white p-4">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <legend className="font-semibold text-[#0b1f45]">Block {blockIndex + 1}</legend>
+                  {blocks.length > 2 && (
+                    <button
+                      type="button"
+                      onClick={() => setBlocks((current) => current.filter((_, index) => index !== blockIndex))}
+                      aria-label={`Remove block ${blockIndex + 1}`}
+                      className="rounded-lg p-2 text-[#71839a] hover:bg-red-50 hover:text-red-700"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                </div>
+                <label className="block text-sm font-medium text-[#425873]">
+                  Block description or function
+                  <textarea
+                    required
+                    maxLength={2000}
+                    rows={2}
+                    value={block.prompt}
+                    onChange={(event) => updateBlock(blockIndex, { prompt: event.target.value })}
+                    placeholder="Describe the role of this block in the diagram"
+                    className="mt-1.5 w-full resize-y rounded-lg border border-[#ccd9e8] bg-white px-3 py-2.5 text-[#0b1f45] outline-none focus:border-[#0e6fd0]"
+                  />
+                </label>
+                <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                  <label className="block text-sm font-medium text-[#425873]">
+                    Correct label
+                    <input
+                      required
+                      maxLength={200}
+                      value={block.label}
+                      onChange={(event) => updateBlock(blockIndex, { label: event.target.value })}
+                      placeholder="Label students should place here"
+                      className="mt-1.5 w-full rounded-lg border border-[#ccd9e8] bg-white px-3 py-2.5 text-[#0b1f45] outline-none focus:border-[#0e6fd0]"
+                    />
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-medium text-[#5b6e86]">
+                    Points
+                    <input
+                      type="number"
+                      min="1"
+                      max="100"
+                      value={block.points}
+                      onChange={(event) => updateBlock(blockIndex, { points: Number(event.target.value) })}
+                      className="w-20 rounded-lg border border-[#ccd9e8] bg-white px-2 py-2 text-sm text-[#0b1f45]"
+                    />
+                  </label>
+                </div>
+              </fieldset>
+            ))}
+            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                type="button"
+                onClick={() => setBlocks((current) => [...current, createBlockDraft()])}
+                disabled={blocks.length >= 30}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#0e6fd0] hover:underline disabled:opacity-50"
+              >
+                <Plus size={16} /> Add diagram block
+              </button>
+              <button
+                type="submit"
+                disabled={creating || courses.length === 0}
+                className="inline-flex items-center justify-center rounded-full bg-[#0e6fd0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0a58a8] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {creating ? "Creating activity..." : "Create block-matching draft"}
+              </button>
+            </div>
+          </div>
+        )}
       </form>
       )}
 
@@ -572,7 +714,7 @@ export default function ActivityReleasePanel() {
             </div>
           </div>
           <p className="mb-4 text-xs leading-relaxed text-[#71839a]">
-            Overall score is earned points divided by the possible points across this course&apos;s released quizzes.
+            Overall score is earned points divided by the possible points across this course&apos;s released activities.
             Clearing course results permanently deletes all attempts for this course. Reopen activities before students retake them.
           </p>
           {loading ? (
@@ -639,7 +781,11 @@ export default function ActivityReleasePanel() {
                         Day {activity.day_number}
                       </span>
                       <span className="rounded-full bg-[#e8f4fd] px-2.5 py-1 text-[11px] font-semibold uppercase text-[#0e6fd0]">
-                        {activity.activity_type}
+                        {activity.activity_type === "block_sort"
+                          ? "Block matching"
+                          : activity.activity_type === "debug"
+                            ? "Verilog debug"
+                            : "Quiz"}
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
@@ -659,7 +805,7 @@ export default function ActivityReleasePanel() {
                   <button
                     type="button"
                     onClick={() => void changeStatus(activity)}
-                    disabled={updatingId !== null || activity.activity_type !== "quiz"}
+                    disabled={updatingId !== null || activity.activity_type === "debug"}
                     className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${
                       isOpen ? "bg-slate-700 hover:bg-slate-800" : "bg-[#0e6fd0] hover:bg-[#0a58a8]"
                     }`}

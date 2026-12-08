@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Award, CheckCircle2, ClipboardList, LockKeyhole, Trophy } from "lucide-react";
+import { Award, Boxes, CheckCircle2, ClipboardList, LockKeyhole, Trophy } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import BlockSortingActivity from "@/components/activities/BlockSortingActivity";
 
 interface ActivityQuestion {
   id: string;
@@ -30,6 +31,7 @@ interface Activity {
   description: string;
   day_number: number;
   status: "draft" | "open" | "closed";
+  activity_type: "quiz" | "debug" | "block_sort";
   questions: ActivityQuestion[];
   attempt: { score: number; total_points: number; submitted_at: string } | null;
   leaderboard: LeaderboardEntry[];
@@ -75,10 +77,9 @@ export default function StudentActivities() {
     void loadActivities();
   }, [authLoading, isAdmin, loadActivities, router, user]);
 
-  async function submitQuiz(activity: Activity) {
-    const selectedAnswers = answers[activity.id] || {};
+  async function submitActivity(activity: Activity, selectedAnswers: Record<string, number>) {
     if (Object.keys(selectedAnswers).length !== activity.questions.length) {
-      setError("Answer every question before submitting.");
+      setError("Complete every part of the activity before submitting.");
       return;
     }
 
@@ -91,11 +92,11 @@ export default function StudentActivities() {
         body: JSON.stringify({ activityId: activity.id, answers: selectedAnswers }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not submit the quiz.");
+      if (!response.ok) throw new Error(result.error || "Could not submit the activity.");
       setAnswers((current) => ({ ...current, [activity.id]: {} }));
       await loadActivities();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Could not submit the quiz.");
+      setError(submitError instanceof Error ? submitError.message : "Could not submit the activity.");
     } finally {
       setSubmittingId(null);
     }
@@ -112,8 +113,8 @@ export default function StudentActivities() {
           </div>
           <h1 className="text-2xl font-bold sm:text-3xl">Learn, practise, and track your progress</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/75">
-            Activities appear here when an administrator opens them. Each quiz allows one scored
-            attempt, and the leaderboard shows first names only.
+            Complete quizzes and block-matching challenges when they are released. Each activity
+            allows one scored attempt, and the leaderboard shows first names only.
           </p>
         </header>
 
@@ -139,7 +140,6 @@ export default function StudentActivities() {
           <div className="space-y-6">
             {activities.map((activity) => {
               const isOpen = activity.status === "open";
-              const selectedAnswers = answers[activity.id] || {};
               const currentRank = activity.currentUserRank;
               return (
                 <section
@@ -184,7 +184,7 @@ export default function StudentActivities() {
                         </p>
                         <p className="mt-2 text-sm text-[#5b6e86]">
                           {currentRank
-                            ? `You are ranked #${currentRank} among quiz participants.`
+                            ? `You are ranked #${currentRank} among activity participants.`
                             : "Your attempt has been recorded."}
                         </p>
                         <p className="mt-1 text-xs text-[#71839a]">
@@ -200,11 +200,27 @@ export default function StudentActivities() {
                     </div>
                   ) : (
                     <div className="p-5 sm:p-7">
-                      <p className="mb-5 text-sm font-medium text-[#5b6e86]">
-                        {activity.questions.length} questions · one scored attempt
-                      </p>
+                      <div className="mb-5 flex flex-wrap items-center gap-2 text-sm font-medium text-[#5b6e86]">
+                        {activity.activity_type === "block_sort" ? <Boxes size={16} className="text-[#0e6fd0]" /> : <ClipboardList size={16} className="text-[#0e6fd0]" />}
+                        {activity.questions.length} {activity.activity_type === "block_sort" ? "blocks to match" : "questions"} · one scored attempt
+                      </div>
+                      {activity.activity_type === "debug" ? (
+                        <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                          Verilog debugging activities are not available yet.
+                        </p>
+                      ) : activity.activity_type === "block_sort" ? (
+                        <BlockSortingActivity
+                          key={activity.id}
+                          questions={activity.questions}
+                          submitting={submittingId === activity.id}
+                          onSubmit={(submittedAnswers) => void submitActivity(activity, submittedAnswers)}
+                        />
+                      ) : (
+                      <>
                       <div className="space-y-6">
-                        {activity.questions.map((question) => (
+                        {activity.questions.map((question) => {
+                          const selectedAnswers = answers[activity.id] || {};
+                          return (
                           <fieldset key={question.id} className="rounded-2xl border border-[#dde8f5] p-4 sm:p-5">
                             <legend className="px-1 text-sm font-semibold leading-relaxed text-[#0b1f45]">
                               {question.position}. {question.prompt}
@@ -240,7 +256,8 @@ export default function StudentActivities() {
                               ))}
                             </div>
                           </fieldset>
-                        ))}
+                          );
+                        })}
                       </div>
                       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-xs text-[#71839a]">
@@ -248,13 +265,15 @@ export default function StudentActivities() {
                         </p>
                         <button
                           type="button"
-                          onClick={() => void submitQuiz(activity)}
+                          onClick={() => void submitActivity(activity, answers[activity.id] || {})}
                           disabled={submittingId !== null}
                           className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0e6fd0] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0a58a8] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {submittingId === activity.id ? "Submitting..." : "Submit quiz"}
                         </button>
                       </div>
+                      </>
+                      )}
                     </div>
                   )}
                 </section>
@@ -289,7 +308,7 @@ function Leaderboard({
       </div>
       {entries.length === 0 ? (
         <p className="rounded-xl bg-[#f8fbfe] p-4 text-sm text-[#71839a]">
-          No quiz attempts yet. You will be among the first on the leaderboard.
+          No activity attempts yet. You will be among the first on the leaderboard.
         </p>
       ) : (
         <ol className="divide-y divide-[#edf2f8]">
