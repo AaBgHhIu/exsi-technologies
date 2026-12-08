@@ -37,7 +37,7 @@ export default function CourseRegisterSection({
 }: CourseRegisterSectionProps) {
   const { user, enrollments, registerCourse, isRegistered, refreshEnrollments, signInWithGoogle } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -105,9 +105,9 @@ export default function CourseRegisterSection({
 
   // ONLINE PAYMENT VIA RAZORPAY & AUTO-APPROVAL
   async function handlePaymentAndRegistration() {
-    if (!acceptedTerms) {
+    if (!acceptedPolicies) {
       setStatus("error");
-      setErrorMessage("Please read and agree to the Terms & Conditions before continuing to payment.");
+      setErrorMessage("Please read and agree to the Terms & Conditions and Refund Policy before continuing to payment.");
       return;
     }
     if (!validateForm()) return;
@@ -452,8 +452,8 @@ export default function CourseRegisterSection({
                 <input
                   type="checkbox"
                   required
-                  checked={acceptedTerms}
-                  onChange={(event) => setAcceptedTerms(event.target.checked)}
+                  checked={acceptedPolicies}
+                  onChange={(event) => setAcceptedPolicies(event.target.checked)}
                   className="mt-1 h-4 w-4 shrink-0 accent-[#0e6fd0]"
                 />
                 <span>
@@ -464,6 +464,14 @@ export default function CourseRegisterSection({
                     className="font-semibold text-[#0e6fd0] underline underline-offset-2"
                   >
                     Terms &amp; Conditions
+                  </Link>
+                  {" and "}
+                  <Link
+                    href="/refund"
+                    target="_blank"
+                    className="font-semibold text-[#0e6fd0] underline underline-offset-2"
+                  >
+                    Refund Policy
                   </Link>
                   .
                 </span>

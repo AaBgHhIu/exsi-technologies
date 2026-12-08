@@ -56,7 +56,7 @@ export default function StudentDashboardPage() {
   const [registeredSuccessMsg, setRegisteredSuccessMsg] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [processingSlug, setProcessingSlug] = useState<string | null>(null);
-  const [acceptedTermsBySlug, setAcceptedTermsBySlug] = useState<Record<string, boolean>>({});
+  const [acceptedPoliciesBySlug, setAcceptedPoliciesBySlug] = useState<Record<string, boolean>>({});
 
   // If not logged in, prompt to Sign in with Google
   if (!loading && !user) {
@@ -98,8 +98,8 @@ export default function StudentDashboardPage() {
     knownEnrollmentId?: string
   ) {
     if (!user) return;
-    if (!acceptedTermsBySlug[c.slug]) {
-      setPaymentError("Please read and agree to the Terms & Conditions before continuing to payment.");
+    if (!acceptedPoliciesBySlug[c.slug]) {
+      setPaymentError("Please read and agree to the Terms & Conditions and Refund Policy before continuing to payment.");
       return;
     }
     setProcessingSlug(c.slug);
@@ -444,9 +444,9 @@ export default function StudentDashboardPage() {
                               <label className="flex basis-full items-start gap-2 text-xs leading-relaxed text-amber-900">
                                 <input
                                   type="checkbox"
-                                  checked={acceptedTermsBySlug[item.courseSlug] || false}
+                                  checked={acceptedPoliciesBySlug[item.courseSlug] || false}
                                   onChange={(event) =>
-                                    setAcceptedTermsBySlug((current) => ({
+                                    setAcceptedPoliciesBySlug((current) => ({
                                       ...current,
                                       [item.courseSlug]: event.target.checked,
                                     }))
@@ -462,6 +462,14 @@ export default function StudentDashboardPage() {
                                   >
                                     Terms &amp; Conditions
                                   </Link>
+                                  {" and "}
+                                  <Link
+                                    href="/refund"
+                                    target="_blank"
+                                    className="font-semibold text-[#0e6fd0] underline"
+                                  >
+                                    Refund Policy
+                                  </Link>
                                   .
                                 </span>
                               </label>
@@ -473,7 +481,7 @@ export default function StudentDashboardPage() {
                                     onClick={() => handleRazorpayCheckout(courseObj, item.id)}
                                     disabled={
                                       processingSlug === item.courseSlug ||
-                                      !acceptedTermsBySlug[item.courseSlug]
+                                      !acceptedPoliciesBySlug[item.courseSlug]
                                     }
                                     className="inline-flex items-center gap-2 py-2.5 px-5 rounded-full font-bold text-xs text-white bg-[#0e6fd0] hover:bg-[#0a58a8] shadow-sm transition-all"
                                   >
@@ -593,9 +601,9 @@ export default function StudentDashboardPage() {
                           <label className="flex items-start gap-2 text-xs leading-relaxed text-[#5b6e86]">
                             <input
                               type="checkbox"
-                              checked={acceptedTermsBySlug[c.slug] || false}
+                              checked={acceptedPoliciesBySlug[c.slug] || false}
                               onChange={(event) =>
-                                setAcceptedTermsBySlug((current) => ({
+                                setAcceptedPoliciesBySlug((current) => ({
                                   ...current,
                                   [c.slug]: event.target.checked,
                                 }))
@@ -611,13 +619,21 @@ export default function StudentDashboardPage() {
                               >
                                 Terms &amp; Conditions
                               </Link>
+                              {" and "}
+                              <Link
+                                href="/refund"
+                                target="_blank"
+                                className="font-semibold text-[#0e6fd0] underline"
+                              >
+                                Refund Policy
+                              </Link>
                               .
                             </span>
                           </label>
                           <button
                             onClick={() => handleRazorpayCheckout(c)}
                             disabled={
-                              processingSlug === c.slug || !acceptedTermsBySlug[c.slug]
+                              processingSlug === c.slug || !acceptedPoliciesBySlug[c.slug]
                             }
                             className="w-full py-2.5 px-4 rounded-full font-bold text-xs text-white bg-[#0e6fd0] hover:bg-[#0a58a8] transition-all flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(14,111,208,0.2)] disabled:opacity-60 cursor-pointer"
                           >

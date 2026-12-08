@@ -23,7 +23,7 @@ export const siteConfig = {
   country: "India",
 
   // ── Legal / Footer ────────────────────────────────────────────────────────
-  linkedIn: "https://www.linkedin.com/company/exsitechnologies",
+  linkedIn: "https://www.linkedin.com/company/exsi-technologies",
 
   // ── Navigation links ──────────────────────────────────────────────────────
   navLinks: [
